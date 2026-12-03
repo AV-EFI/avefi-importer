@@ -1,181 +1,357 @@
-"""
-Tests fuer den Pruefdienst, im Container mit dem installierten efi-conv:
+"""Tests fuer den Pruefdienst, im Container mit dem installierten Paket:
 
-    docker exec avefi_efi_conv python -m unittest -v test_service
+    docker exec avefi_conv python -m unittest -v test_service
 
-Bewusst mit unittest aus der Standardbibliothek: Das Abbild soll fuer die
+Bewusst mit ``unittest`` aus der Standardbibliothek: Das Abbild soll fuer die
 Tests nichts nachinstallieren muessen.
 
-Anlass: Bis zum 30.09.2026 liefen die Zusatzregeln von efi-conv hier nie (siehe
-_zusatzregeln). Der erste Test ist genau der Fall, der damals durchrutschte.
+Der Dienst gibt den Bericht von ``avefi_validate`` weiter. Geprueft wird
+deshalb der Vertrag, den das Paket zusichert: Codes, Pointer, ``params`` und
+Counts. Die Pointer-Formen kommen aus ``avefi_validate.report_surface()``,
+nicht aus einer zweiten Liste, die auseinanderlaufen koennte.
 """
+
 from __future__ import annotations
 
+import copy
+import json
 import unittest
 
 import service
-from service import CheckRequest, CrossRequest, check, crossref
+from avefi_validate import PLACEHOLDER_ISSUER_ID, REPORT_CONTRACT_VERSION, report_surface
+
+LOCAL = "avefi:LocalResource"
+
+WORK = {
+    "category": "avefi:WorkVariant",
+    "type": "Monographic",
+    "has_primary_title": {"type": "PreferredTitle", "has_name": "Die Bruecke"},
+    "has_identifier": [{"category": LOCAL, "id": "w1"}],
+}
+MANIFESTATION = {
+    "category": "avefi:Manifestation",
+    "has_primary_title": {"type": "TitleProper", "has_name": "Die Bruecke"},
+    "is_manifestation_of": [{"category": LOCAL, "id": "w1"}],
+    "has_identifier": [{"category": LOCAL, "id": "m1"}],
+}
+ITEM = {
+    "category": "avefi:Item",
+    "has_primary_title": {"type": "TitleProper", "has_name": "Die Bruecke"},
+    "is_item_of": {"category": LOCAL, "id": "m1"},
+    "has_identifier": [{"category": LOCAL, "id": "i1"}],
+}
 
 
-def _validator_mit_wurzel(wurzel):
-    """Validator aus den $defs des eingefrorenen Schemas mit einer eigenen Wurzel."""
-    v = service.validator()
-    return type(v)({**wurzel, "$defs": v.schema["$defs"]})
+def _local(identifier: str) -> dict:
+    return {"category": LOCAL, "id": identifier}
 
 
-class MitNeutralerWurzel(unittest.TestCase):
-    """
-    Tests, die vom Modell und den Regeln handeln, nicht von der Wurzel.
-
-    Die Wurzel des Schemas beschreibt seit LinkML 1.12 die Datensaetze ueber
-    `anyOf` und prueft damit auch die Struktur. Damit diese Tests in jedem
-    Abbild dasselbe pruefen, bekommen sie eine neutrale Wurzel
-    (`{type: object}`), die fuer einen Satz nichts festlegt.
-    """
-
-    def setUp(self):
-        self._alt = service._validator
-        service._validator = _validator_mit_wurzel({"type": "object"})
-
-    def tearDown(self):
-        service._validator = self._alt
+def _analytic(identifier: str, parent: str | None = None) -> dict:
+    record = copy.deepcopy(WORK)
+    record["has_identifier"] = [_local(identifier)]
+    record["type"] = "Analytic"
+    if parent is not None:
+        record["is_part_of"] = [_local(parent)]
+    return record
 
 
-def werk(**extra):
-    rec = {
-        "category": "avefi:WorkVariant",
-        "type": "Monographic",
-        "has_primary_title": {"has_name": "Der blaue Engel", "type": "PreferredTitle"},
-        "has_identifier": [{"category": "avefi:LocalResource", "id": "w1"}],
-    }
-    rec.update(extra)
-    return rec
+def _record(**changes):
+    record = copy.deepcopy(WORK)
+    record.update(changes)
+    return record
 
 
-def pruefe(*records):
-    return check(CheckRequest(records=list(records), row_map={"1": 7}))
+def _report(records, **options):
+    raw = json.dumps(records, ensure_ascii=False).encode("utf-8")
+    return service.report_from_bytes(raw, **options)
 
 
-class Zusatzregeln(MitNeutralerWurzel):
-    def test_umgekehrter_zeitraum_wird_beanstandet(self):
-        rec = werk(has_event=[{"category": "avefi:ProductionEvent", "has_date": "1990/1980"}])
-        res = pruefe(rec)
-        codes = [i["code"] for i in res["issues"]]
-        self.assertIn("rule_period", codes)
-        issue = next(i for i in res["issues"] if i["code"] == "rule_period")
-        self.assertEqual(issue["severity"], "error")
-        self.assertIn("1990/1980", issue["detail"])
-        self.assertEqual(issue["row"], 7)
-        self.assertFalse(res["ok"])
+def _file(report):
+    return report["files"][0]
 
-    def test_gueltiger_satz_ohne_befund(self):
-        res = pruefe(werk(has_event=[{"category": "avefi:ProductionEvent", "has_date": "1930"}]))
-        self.assertEqual(res["issues"], [])
-        self.assertTrue(res["ok"])
 
-    def test_aufgegebenes_exemplar_ohne_pid(self):
-        item = {
-            "category": "avefi:Item",
-            "has_access_status": "Removed",
-            "has_identifier": [{"category": "avefi:LocalResource", "id": "i1"}],
-            "is_item_of": {"category": "avefi:LocalResource", "id": "m1"},
+def _codes(file_report):
+    return [diagnostic["code"] for diagnostic in file_report["diagnostics"]]
+
+
+def _diagnostic(file_report, code):
+    return next(diagnostic for diagnostic in file_report["diagnostics"] if diagnostic["code"] == code)
+
+
+def _pointer_matches(code: str, pointer: str | None) -> bool:
+    """Compare a pointer against a shape published in the pinned surface."""
+    shapes = report_surface()["pointers"].get(code, [])
+    if not shapes:
+        return True
+    for shape in shapes:
+        if shape == "<none>":
+            if pointer is None:
+                return True
+            continue
+        if pointer is None:
+            continue
+        expected = shape.strip("/").split("/")
+        actual = pointer.strip("/").split("/")
+        if len(expected) != len(actual):
+            continue
+        if all(want == "*" or want == got for want, got in zip(expected, actual)):
+            return True
+    return False
+
+
+class Vertrag(unittest.TestCase):
+    def test_traegt_version_schema_und_zahlen(self):
+        report = _report([WORK, MANIFESTATION, ITEM])
+        file_report = _file(report)
+
+        self.assertIs(report["passed"], True)
+        self.assertEqual(report["report"]["version"], REPORT_CONTRACT_VERSION)
+        self.assertEqual(report["tool"]["name"], "avefi-validate")
+        self.assertEqual(len(report["schema"]["sha256"]), 64)
+        self.assertEqual(file_report["counts"], {
+            "initial": 3, "remaining": 3, "invalid": 0, "dependants": 0,
+        })
+        self.assertEqual(file_report["path"], "avefi.v1.json")
+        self.assertIs(file_report["rewritten"], False)
+
+    def test_display_steht_neben_params_und_aendert_sie_nicht(self):
+        record = _record(has_event=[{"category": "avefi:ProductionEvent", "has_date": "1930-13-45"}])
+        file_report = _file(_report([record, MANIFESTATION, ITEM]))
+
+        violation = _diagnostic(file_report, "schema.violation")
+        self.assertEqual(set(violation["params"]), {"keyword", "expected"})
+        self.assertEqual(violation["display"]["kind"], "anyOf")
+        self.assertEqual(violation["display"]["field"], "has_event.0")
+
+    def test_display_findet_das_unbekannte_feld_im_richtigen_zweig(self):
+        record = _record(has_event=[{
+            "category": "avefi:ProductionEvent",
+            "has_date": "1930",
+            "bogus": 1,
+        }])
+        diagnostic = {
+            "code": "schema.violation",
+            "record": "WorkVariant.w1",
+            "pointer": "/has_event/0",
+            "params": {"keyword": "additionalProperties", "expected": False},
         }
-        codes = [i["code"] for i in pruefe(item)["issues"]]
-        self.assertIn("rule_removed_without_pid", codes)
+
+        display = service._schema_display(diagnostic, {"WorkVariant.w1": [record]})
+
+        self.assertEqual(display["extra"], "bogus")
+        self.assertNotIn("has_date", display["extra"])
+        self.assertNotIn("category", display["extra"])
+
+    def test_unbekannter_platzhalter_ist_kein_schemafehler(self):
+        record = copy.deepcopy(WORK)
+        record["described_by"] = [{
+            "has_issuer_id": PLACEHOLDER_ISSUER_ID,
+            "has_issuer_name": "Unspecified data provider",
+            "has_source_key": ["k1"],
+        }]
+        rejected = _file(_report([record, MANIFESTATION, ITEM]))
+        self.assertIn("issuer.placeholder", _codes(rejected))
+
+        accepted = _file(_report([record, MANIFESTATION, ITEM], placeholder_issuer="accept"))
+        self.assertNotIn("issuer.placeholder", _codes(accepted))
+        self.assertIs(accepted["passed"], True)
 
 
-class Schemafehler(unittest.TestCase):
-    """
-    Die Bausteine eines jsonschema-Fehlers.
+class Regeln(unittest.TestCase):
+    def test_datum_1930_13_45_ergibt_date_invalid(self):
+        record = _record(has_event=[{"category": "avefi:ProductionEvent", "has_date": "1930-13-45"}])
+        file_report = _file(_report([record, MANIFESTATION, ITEM]))
 
-    Ueber /check laesst sich das nicht verlaesslich ausloesen: Die Wurzel des
-    AVefi-Schemas beschreibt seit LinkML 1.12 die Datensaetze ueber `anyOf`
-    und prueft damit auch die Struktur. Geprueft wird deshalb gegen den Teil
-    des Schemas, der zur Kategorie gehoert.
-    """
+        self.assertIs(file_report["passed"], False)
+        diagnostic = _diagnostic(file_report, "date.invalid")
+        self.assertEqual(diagnostic["pointer"], "/has_event/0/has_date")
+        self.assertEqual(diagnostic["params"]["date"], "1930-13-45")
+        self.assertEqual(diagnostic["record"], "WorkVariant.w1")
+        self.assertTrue(_pointer_matches("date.invalid", diagnostic["pointer"]))
 
-    def fehler(self, rec):
-        # Nur die $defs, nicht die Wurzel: Die Wurzel prueft seit LinkML 1.12
-        # die Struktur ueber `anyOf` mit.
-        return list(_validator_mit_wurzel({"$ref": "#/$defs/WorkVariant"}).iter_errors(rec))
+        removed = {(entry["record"], entry["reason"]) for entry in file_report["removed"]}
+        self.assertIn(("WorkVariant.w1", "record.invalid"), removed)
+        self.assertIn(("Manifestation.m1", "record.depends_on_invalid"), removed)
+        self.assertIn(("Item.i1", "record.depends_on_invalid"), removed)
 
-    def test_bausteine_eines_wertefehlers(self):
-        from service import _schema_params
-        errs = self.fehler(werk(has_primary_title={"has_name": "X", "type": "Gibtsnicht"}))
-        p = next(_schema_params(e) for e in errs if e.validator == "enum")
-        self.assertEqual(p["value"], "Gibtsnicht")
-        self.assertIn("PreferredTitle", p["allowed"])
+    def test_zeitraum_ende_vor_beginn(self):
+        record = _record(has_event=[{"category": "avefi:ProductionEvent", "has_date": "1990/1980"}])
+        file_report = _file(_report([record, MANIFESTATION, ITEM]))
 
-    def test_bausteine_einer_pflichtangabe(self):
-        from service import _schema_params
-        rec = werk()
-        del rec["type"]
-        p = next(_schema_params(e) for e in self.fehler(rec) if e.validator == "required")
-        self.assertEqual(p["missing"], "type")
+        diagnostic = _diagnostic(file_report, "date.period_order")
+        self.assertEqual(diagnostic["params"], {"date": "1990/1980", "start": "1990", "end": "1980"})
+        self.assertTrue(_pointer_matches("date.period_order", diagnostic["pointer"]))
+
+    def test_zu_langer_titel(self):
+        record = _record(has_primary_title={"type": "PreferredTitle", "has_name": "x" * 1000})
+        diagnostic = _diagnostic(_file(_report([record, MANIFESTATION, ITEM])), "field.too_long")
+
+        self.assertEqual(diagnostic["params"]["limit"], 250)
+        self.assertEqual(diagnostic["params"]["length"], 1000)
+        self.assertTrue(_pointer_matches("field.too_long", diagnostic["pointer"]))
+
+    def test_leerer_name(self):
+        record = _record(has_genre=[{"has_name": ""}])
+        diagnostic = _diagnostic(_file(_report([record, MANIFESTATION, ITEM])), "name.empty")
+
+        self.assertEqual(diagnostic["params"]["field"], "has_genre.has_name")
+
+    def test_falscher_titeltyp_am_werk(self):
+        record = _record(has_primary_title={"type": "TitleProper", "has_name": "Die Bruecke"})
+        diagnostic = _diagnostic(_file(_report([record, MANIFESTATION, ITEM])), "title.primary_type")
+
+        self.assertEqual(diagnostic["params"]["found"], "TitleProper")
+        self.assertIn("PreferredTitle", diagnostic["params"]["allowed"])
+        self.assertTrue(_pointer_matches("title.primary_type", diagnostic["pointer"]))
+
+    def test_removed_ohne_pid(self):
+        item = copy.deepcopy(ITEM)
+        item["has_access_status"] = "Removed"
+        diagnostic = _diagnostic(_file(_report([WORK, MANIFESTATION, item])), "access_status.removed_without_pid")
+
+        self.assertEqual(diagnostic["params"], {"status": "Removed"})
+        self.assertTrue(_pointer_matches("access_status.removed_without_pid", diagnostic["pointer"]))
+
+    def test_fehlende_kennung(self):
+        record = copy.deepcopy(WORK)
+        del record["has_identifier"]
+        diagnostic = _diagnostic(_file(_report([record, MANIFESTATION, ITEM])), "record.missing_identifier")
+
+        self.assertEqual(diagnostic["record"], "WorkVariant")
+        self.assertTrue(_pointer_matches("record.missing_identifier", diagnostic["pointer"]))
+
+    def test_nicht_ladbarer_satz(self):
+        file_report = _file(_report([
+            {"category": "avefi:Unknown", "has_identifier": []},
+            WORK, MANIFESTATION, ITEM,
+        ]))
+        diagnostic = _diagnostic(file_report, "record.unparseable")
+
+        self.assertEqual(diagnostic["record"], "item[0]")
+        self.assertEqual(diagnostic["params"]["index"], 0)
+        self.assertIsNone(diagnostic["pointer"])
+
+    def test_doppelte_kennung(self):
+        second = copy.deepcopy(WORK)
+        second["has_primary_title"] = {"type": "PreferredTitle", "has_name": "Zweiter"}
+        diagnostic = _diagnostic(
+            _file(_report([WORK, second, MANIFESTATION, ITEM])), "identifier.duplicate")
+
+        self.assertEqual(diagnostic["params"]["identifier"], "avefi:LocalResource.w1")
+        self.assertTrue(_pointer_matches("identifier.duplicate", diagnostic["pointer"]))
+
+    def test_verweis_ins_leere(self):
+        manifestation = copy.deepcopy(MANIFESTATION)
+        manifestation["is_manifestation_of"] = [_local("nope")]
+        diagnostic = _diagnostic(_file(_report([WORK, manifestation, ITEM])), "reference.unresolved")
+
+        self.assertEqual(diagnostic["params"]["reference"], "avefi:LocalResource.nope")
+        self.assertIsNone(diagnostic["pointer"])
+
+    def test_zyklus(self):
+        file_report = _file(_report([_analytic("w1", "w2"), _analytic("w2", "w1")]))
+        diagnostic = _diagnostic(file_report, "reference.cycle")
+
+        self.assertEqual(diagnostic["params"]["members"], ["WorkVariant.w1", "WorkVariant.w2"])
+        self.assertEqual(diagnostic["params"]["relations"], ["is_part_of"])
+        self.assertTrue(_pointer_matches("reference.cycle", diagnostic["pointer"]))
+
+    def test_verwaist_und_abhaengig(self):
+        # Ein Werk ohne Kinder ist verwaist; der Satz wird als invalid entfernt.
+        lonely = _file(_report([copy.deepcopy(WORK)]))
+        self.assertIn("record.dangling", _codes(lonely))
+        self.assertIsNone(_diagnostic(lonely, "record.dangling")["pointer"])
+
+        broken_item = copy.deepcopy(ITEM)
+        broken_item["has_primary_title"] = {"type": "TitleProper", "has_name": ""}
+        dependent = _file(_report([WORK, MANIFESTATION, broken_item]))
+        diagnostic = _diagnostic(dependent, "record.depends_on_invalid")
+        self.assertEqual(diagnostic["params"]["referrers"], ["Item.i1"])
+        self.assertIsNone(diagnostic["pointer"])
+
+    def test_analytisches_werk_ohne_elternteil(self):
+        diagnostic = _diagnostic(
+            _file(_report([_analytic("w1")])), "analytic.without_parent")
+
+        self.assertEqual(diagnostic["params"]["identifier"], "w1")
+        self.assertIsNone(diagnostic["params"]["parent"])
+        self.assertTrue(_pointer_matches("analytic.without_parent", diagnostic["pointer"]))
 
 
-class Modell(MitNeutralerWurzel):
-    """Was efi-conv check beim Laden ablehnt."""
+class Kaputte_Eingabe(unittest.TestCase):
+    def test_kaputtes_json(self):
+        file_report = service.report_from_bytes(b"{not json")["files"][0]
 
-    def modellfehler(self, rec):
-        return [i for i in pruefe(rec)["issues"] if i["code"] == "model_invalid"]
+        self.assertIs(file_report["passed"], False)
+        diagnostic = _diagnostic(file_report, "file.invalid_json")
+        self.assertIsNone(diagnostic["record"])
+        self.assertIsNone(diagnostic["pointer"])
 
-    def test_werk_ohne_werkart_ist_ein_fehler(self):
-        rec = werk()
-        del rec["type"]
-        res = pruefe(rec)
-        issue = next(i for i in res["issues"] if i["code"] == "model_invalid")
-        self.assertEqual(issue["severity"], "error")
-        self.assertEqual(issue["params"]["kind"], "missing")
-        self.assertEqual(issue["params"]["field"], "type")
-        self.assertFalse(res["ok"])
+    def test_nicht_utf8(self):
+        raw = b'[{"category":"avefi:WorkVariant","has_primary_title":{"has_name":"\xff"}}]'
+        file_report = service.report_from_bytes(raw)["files"][0]
 
-    def test_unzulaessiger_wert_nennt_wert_und_erlaubtes(self):
-        (issue,) = self.modellfehler(werk(type="Gibtsnicht"))
-        self.assertEqual(issue["params"]["kind"], "enum")
-        self.assertEqual(issue["params"]["value"], "Gibtsnicht")
-        self.assertIn("Monographic", issue["params"]["expected"])
-        self.assertIn("Input should be", issue["detail"])
+        self.assertIs(file_report["passed"], False)
+        self.assertIn("file.unreadable", _codes(file_report))
 
-    def test_feld_das_die_kategorie_nicht_kennt(self):
-        (issue,) = self.modellfehler(werk(has_note=["x"]))
-        self.assertEqual(issue["params"]["kind"], "extra_forbidden")
-        self.assertEqual(issue["params"]["field"], "has_note")
-
-    def test_zweige_der_kennungsarten_erscheinen_nicht(self):
-        issues = self.modellfehler(werk(has_identifier=[{"category": "avefi:LocalResource"}]))
-        self.assertEqual([(i["params"]["kind"], i["params"]["field"]) for i in issues],
-                         [("missing", "has_identifier.0.id")])
-
-    def test_ungueltiger_satz_bekommt_keine_regelwarnung(self):
-        codes = [i["code"] for i in pruefe(werk(type="Gibtsnicht"))["issues"]]
-        self.assertNotIn("rules_unavailable", codes)
+    def test_koerpergrenze(self):
+        import os
+        old = os.environ.get("MAX_REPORT_BYTES")
+        os.environ["MAX_REPORT_BYTES"] = "10"
+        try:
+            with self.assertRaises(service.HTTPException) as raised:
+                service.reject_oversize(b"x" * 11)
+            self.assertEqual(raised.exception.status_code, 413)
+        finally:
+            if old is None:
+                del os.environ["MAX_REPORT_BYTES"]
+            else:
+                os.environ["MAX_REPORT_BYTES"] = old
 
 
-class Schemainfo(unittest.TestCase):
-    """Der Bericht nennt Quelle und Pruefsumme des geladenen Schemas."""
+class Koerpergrenze(unittest.IsolatedAsyncioTestCase):
+    class Anfrage:
+        headers: dict[str, str] = {}
 
-    def test_nennt_quelle_und_pruefsumme(self):
-        service.validator()
-        info = service.schema_info()
-        self.assertTrue(info["source"])
-        self.assertTrue(info["sha256"])
+        async def stream(self):
+            yield b"123456"
+            yield b"78901"
 
-
-class Querlauf(unittest.TestCase):
-    def test_doppelte_kennung_nennt_zeilen_als_bausteine(self):
-        a, b = werk(), werk()
-        res = crossref(CrossRequest(records=[a, b], row_map={"1": 3, "2": 5}))
-        issue = next(i for i in res["issues"] if i["code"] == "identifier_not_unique")
-        self.assertEqual(issue["params"]["kind"], "rows")
-        self.assertEqual(issue["params"]["n"], 1)
-        self.assertEqual(issue["params"]["stellen"], "5")
-        # und der eigene Satz nennt seine eigene Zeile, nicht die davor
-        self.assertEqual(issue["row"], 3)
-        zweite = [i for i in res["issues"] if i["code"] == "identifier_not_unique"][1]
-        self.assertEqual(zweite["row"], 5)
-        self.assertEqual(zweite["params"]["stellen"], "3")
+    async def test_bricht_beim_lesen_ab_statt_alles_zu_puffern(self):
+        import os
+        old = os.environ.get("MAX_REPORT_BYTES")
+        os.environ["MAX_REPORT_BYTES"] = "10"
+        try:
+            with self.assertRaises(service.HTTPException) as raised:
+                await service._read_report(self.Anfrage())
+            self.assertEqual(raised.exception.status_code, 413)
+        finally:
+            if old is None:
+                del os.environ["MAX_REPORT_BYTES"]
+            else:
+                os.environ["MAX_REPORT_BYTES"] = old
 
 
-if __name__ == "__main__":
-    unittest.main()
+class Betrieb(unittest.TestCase):
+    def test_health_nennt_vertrag_schema_und_engine(self):
+        body = service.health()
+
+        self.assertIs(body["ok"], True)
+        self.assertEqual(body["reportContract"], REPORT_CONTRACT_VERSION)
+        self.assertIn(body["engine"], ("rust", "python"))
+        self.assertEqual(len(body["schema"]["sha256"]), 64)
+
+    def test_kommandozeile_ist_die_abnahme(self):
+        raw = json.dumps([WORK, MANIFESTATION, ITEM]).encode("utf-8")
+        result = service.cli_report(raw)
+
+        self.assertIs(result["ok"], True)
+        self.assertEqual(result["exitCode"], 0)
+        self.assertEqual(json.loads(result["stdout"])["report"]["version"], REPORT_CONTRACT_VERSION)
+
+    def test_kommandozeile_meldet_fehler_mit_exit_1(self):
+        raw = json.dumps([WORK]).encode("utf-8")
+        result = service.cli_report(raw)
+
+        self.assertIs(result["ok"], False)
+        self.assertEqual(result["exitCode"], 1)

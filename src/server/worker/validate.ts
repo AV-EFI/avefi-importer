@@ -1,23 +1,117 @@
 /*
  * Pruefung der erzeugten AVefi-Datensaetze.
  *
- * Geprueft wird nicht hier, sondern im Dienst efi-conv: derselbe Validator und
- * dieselben Zusatzregeln wie "efi-conv check". Eine eigene Schemapruefung waere
- * eine zweite Wahrheit, die sich vom Original entfernen wuerde, sobald das
- * Schema sich aendert.
+ * Geprueft wird nicht hier, sondern im Dienst auf Basis von avefi_validate:
+ * derselbe Validator und dieselben Regeln wie `avefi-validate`. Eine eigene
+ * Schemapruefung waere eine zweite Wahrheit, die sich vom Original entfernen
+ * wuerde, sobald das Schema sich aendert.
+ *
+ * Der Dienst gibt den Bericht nach Vertrag 1.1 zurueck. Diese Datei uebersetzt
+ * ihn in die Sprache des Importers: Vertragsdiagnose -> ValidationIssue,
+ * Vertragslabel -> Knotennummer und Quellzeile. Der Vertrag selbst bleibt
+ * unveraendert; `params` wird nicht umgeschrieben.
  */
-import type { ValidationIssue } from '#shared/types/domain'
+import { readFile } from 'node:fs/promises'
+import type { IssueSource, ValidationIssue } from '#shared/types/domain'
+import type {
+  ReportCode,
+  ReportDiagnostic,
+  ReportEnvelope,
+  ReportFile,
+  ReportHeader,
+  ReportRemoval,
+  ReportSchema,
+  ReportTool
+} from '#shared/types/report.generated'
 
-export interface CheckResponse {
+/**
+ * Vertragsfassung, die dieser Importer versteht.
+ *
+ * Stimmt sie nicht mit `/health` bzw. `report.version` ueberein, wird nichts
+ * ausgewertet. Ein stillschweigend fortgeschriebener Vertrag war die Ursache
+ * des 500ers, den diese Umstellung behebt.
+ */
+export const EXPECTED_REPORT_CONTRACT = '1.1'
+
+/** Nur der Importer erzeugt diesen Code; er steht nicht in der Oberflaeche. */
+export const IMPORTER_ONLY_CODES = ['validation_unavailable'] as const
+
+/**
+ * Gruende, die nur in `removed[]` vorkommen und keine eigene Meldung sind.
+ *
+ * Die Oberflaeche fuehrt sie nicht als Diagnostic, deshalb braucht sie keinen
+ * Satz. Sie zaehlen aber als entfernt und damit als nicht gueltig.
+ */
+export const REMOVAL_ONLY_CODES: ReadonlySet<ReportCode> = new Set(['record.invalid'])
+
+/**
+ * Herkunft je Vertragscode.
+ *
+ * Die Einteilung ist eine Entscheidung dieser Anwendung, keine Angabe des
+ * Vertrags. `schema` sind Pruefungen des Verbunds, `crossref` gilt ueber den
+ * ganzen Bestand. Neue Codes muessen hier bewusst eingeordnet werden;
+ * tests/pruefung/berichtscodes.test.ts haelt die Schluessel gegen die
+ * eingecheckte Oberflaeche.
+ */
+export const REPORT_SOURCES: Readonly<Record<Exclude<ReportCode, 'record.invalid'>, IssueSource>> = {
+  'access_status.removed_without_pid': 'schema',
+  'analytic.parent_without_items': 'crossref',
+  'analytic.referenced_by_manifestation': 'crossref',
+  'analytic.without_parent': 'crossref',
+  'date.invalid': 'schema',
+  'date.period_order': 'schema',
+  'field.too_long': 'schema',
+  'file.invalid_json': 'schema',
+  'file.unreadable': 'schema',
+  'identifier.duplicate': 'crossref',
+  'internal.error': 'schema',
+  'issuer.placeholder': 'schema',
+  'name.empty': 'schema',
+  'record.dangling': 'crossref',
+  'record.depends_on_invalid': 'crossref',
+  'record.missing_identifier': 'schema',
+  'record.unparseable': 'schema',
+  'reference.cycle': 'crossref',
+  'reference.unresolved': 'crossref',
+  'schema.violation': 'schema',
+  'title.primary_type': 'schema',
+  'value.normalised': 'schema'
+}
+
+/** Vertragsdiagnose plus die Praesentationsangaben des Dienstes. */
+type ContractDiagnostic = ReportDiagnostic & { display?: Record<string, unknown> }
+
+/** Ein Vertragsbericht mit den optionalen Praesentationsfeldern. */
+type ContractFile = Omit<ReportFile, 'diagnostics'> & { diagnostics: ContractDiagnostic[] }
+
+export interface ReportOptions {
+  /**
+   * Quellzeile je Knoten, 1-basiert. Index 0 gehoert zu Knotennummer 1.
+   * Fehlt der Eintrag, bleibt `row` leer; das ist bei Editor und Vorschau
+   * richtig, weil es dort keine Quelldatei gibt.
+   */
+  rows?: ReadonlyArray<number | null | undefined>
+}
+
+/** Ein entferntes Vertragsobjekt, auf Knotennummer abgebildet. */
+export interface MappedRemoval {
+  record: number | null
+  label: string
+  reason: string
+  because: string | null
+}
+
+/** Das Ergebnis, das Konvertierung, Editor und Vorschau gemeinsam lesen. */
+export interface ReportOutcome {
   ok: boolean
   checked: number
   valid: number
   issues: ValidationIssue[]
-  schema?: { source?: string | null; file?: string; version?: string | null; sha256?: string | null }
-}
-
-export interface CheckResult extends CheckResponse {
-  /** Konnte der Dienst nicht befragt werden, steht hier der Grund. */
+  removed: MappedRemoval[]
+  counts: ReportFile['counts'] | null
+  reportContract: string | null
+  schema: ReportSchema | null
+  tool: ReportTool | null
   unavailable: string | null
 }
 
@@ -85,7 +179,7 @@ export async function pruefdienstStatus(
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(`${baseUrl()}/health`, { signal: controller.signal })
-    if (!res.ok) return { erreichbar: false, grund: `efi-conv antwortete mit HTTP ${res.status}.`, roh: null }
+    if (!res.ok) return { erreichbar: false, grund: `Der Prüfdienst antwortete mit HTTP ${res.status}.`, roh: null }
     const body = (await res.json().catch(() => ({}))) as { schema?: { version?: string | null } }
     return { erreichbar: true, version: body.schema?.version ?? null }
   } catch (e) {
@@ -96,227 +190,22 @@ export async function pruefdienstStatus(
   }
 }
 
-/** So viele Datensaetze gehen in einer Anfrage an den Dienst. */
-const BATCH = 500
-
-/**
- * Die Felder, aus denen der Dienst Kennungen und Verweise liest.
- *
- * Nur diese gehen in den satzuebergreifenden Durchgang. Bei 9.630 Saetzen sind
- * das wenige hundert Kilobyte statt zweistelliger Megabyte — damit passt der
- * ganze Bestand in eine Anfrage, und genau darauf kommt es an: Eindeutigkeit
- * und Verweise lassen sich ueber einen Ausschnitt nicht beurteilen.
- *
- * Die Auswahl entspricht _id_key und _refs in efi-conv/service.py. Sie ist eine
- * Feldauswahl, keine zweite Umsetzung der Regel — geprueft wird weiterhin dort.
- */
-const QUERFELDER = [
-  'category',
-  'has_identifier',
-  'is_manifestation_of',
-  'is_item_of',
-  'is_variant_of',
-  'is_derived_from'
-] as const
-
-export function querSicht(rec: Record<string, unknown>): Record<string, unknown> {
-  const aus: Record<string, unknown> = {}
-  for (const feld of QUERFELDER) {
-    if (rec[feld] !== undefined) aus[feld] = rec[feld]
-  }
-  return aus
-}
-
-/**
- * Prueft die Datensaetze in Buendeln.
- * row_map bildet die laufende Nummer auf die Quellzeile ab, damit Meldungen auf
- * die Tabellenzeile zeigen und nicht nur auf eine Position in der Ausgabe.
- */
-export async function checkRecords(
-  records: readonly Record<string, unknown>[],
-  rowMap: Record<string, number> = {},
-  timeoutMs = 120_000,
-  /**
-   * Ob der satzuebergreifende Durchgang gleich mitlaufen soll.
-   *
-   * Fuer einen geschlossenen Bestand — den Datensatz im Editor, die Vorschau
-   * einer Zuordnung — stimmt das. Der Import ruft hier ebenfalls in Haeppchen
-   * an und muss deshalb abschalten: Eindeutigkeit ueber ein Haeppchen zu
-   * pruefen ergibt Fehler, die es nicht gibt. Er ruft stattdessen einmal am
-   * Ende checkCrossref ueber den ganzen Bestand.
-   */
-  mitQuerlauf = true
-): Promise<CheckResult> {
-  if (records.length === 0) {
-    return { ok: true, checked: 0, valid: 0, issues: [], unavailable: null }
-  }
-
-  const merged: CheckResult = { ok: true, checked: 0, valid: 0, issues: [], unavailable: null }
-
-  for (let offset = 0; offset < records.length; offset += BATCH) {
-    const slice = records.slice(offset, offset + BATCH)
-    const sliceMap: Record<string, number> = {}
-    slice.forEach((_, i) => {
-      const global = String(offset + i + 1)
-      const row = rowMap[global]
-      if (row !== undefined) sliceMap[String(i + 1)] = row
-    })
-
-    let response: CheckResponse
-    try {
-      response = await postCheck(slice, sliceMap, timeoutMs)
-    } catch (e) {
-      merged.unavailable = netzGrund(e, timeoutMs)
-      meldeUnerreichbar('/check', merged.unavailable, e)
-      merged.issues.push({
-        severity: 'warning',
-        source: 'schema',
-        code: 'validation_unavailable',
-        params: { kind: 'schema' },
-        detail: String(merged.unavailable),
-        message: `Die Pruefung gegen das AVefi-Schema war nicht moeglich: ${merged.unavailable}. Die Datei wurde erzeugt, aber nicht geprueft.`
-      })
-      // Was vor dem Abbruch geprueft wurde, bleibt gezaehlt; der Rest ist
-      // ungeprueft und wird durch die Warnung oben benannt.
-      zaehleGueltige(merged)
-      return merged
-    }
-
-    merged.checked += response.checked
-    merged.schema = response.schema ?? merged.schema
-    // Die Nummern des Dienstes zaehlen je Buendel — hier auf die Gesamtfolge heben.
-    for (const issue of response.issues) {
-      // Herkunft festhalten: Der Bericht mischt Schema, Querlauf, Vollstaendigkeit
-      // und Konvertierung, und die haben verschiedenes Gewicht.
-      merged.issues.push({
-        source: 'schema',
-        ...issue,
-        ...(issue.record === undefined ? {} : { record: issue.record + offset })
-      })
-    }
-  }
-
-  // Satzuebergreifendes ueber den GANZEN Bestand, nicht je Buendel. Bis zum
-  // 01.09.2026 liefen diese Regeln in /check mit und sahen deshalb nur 500
-  // Saetze auf einmal: Bei einem Import mit 9.630 Saetzen ergab das 43
-  // Verweisfehler, deren Ziel lediglich im vorigen Buendel lag, waehrend
-  // doppelte Kennungen mit grossem Abstand unentdeckt blieben.
-  if (mitQuerlauf) {
-    const quer = await checkCrossref(records, rowMap, timeoutMs)
-    merged.issues.push(...quer.issues)
-    if (quer.unavailable !== null) merged.unavailable = quer.unavailable
-  }
-
-  zaehleGueltige(merged)
-  return merged
-}
-
-/**
- * „valid" und „ok" aus dem vollstaendigen Befundstand bilden.
- *
- * Die Buendel kannten jeweils nur ihre eigenen Befunde: Ein Satz, dessen
- * Kennung doppelt vergeben ist, galt dort als gueltig, weil der zweite
- * Traeger im naechsten Buendel stand. Gezaehlt wird deshalb erst, wenn alles
- * beisammen ist.
- */
-function zaehleGueltige(merged: CheckResult): void {
-  const beanstandet = new Set<number>()
-  for (const issue of merged.issues) {
-    if (issue.severity === 'error' && issue.record !== undefined) beanstandet.add(issue.record)
-  }
-  merged.valid = Math.max(0, merged.checked - beanstandet.size)
-  merged.ok = merged.issues.every((i) => i.severity !== 'error')
-}
-
-/**
- * Die satzuebergreifende Pruefung ueber einen vollstaendigen Bestand.
- *
- * Kennungen und Verweise gelten ueber die ganze Lieferung, also wird hier auch
- * die ganze Lieferung geschickt — reduziert auf die Felder, die der Dienst
- * dafuer liest. Bei 9.630 Saetzen sind das wenige hundert Kilobyte.
- *
- * Bis zum 01.09.2026 liefen diese Regeln in /check mit, und /check wird in
- * Buendeln zu 500 aufgerufen. Ein Import mit 9.630 Saetzen bekam dadurch 43
- * Verweisfehler, deren Ziel lediglich im vorigen Buendel lag; doppelte
- * Kennungen mit grossem Abstand blieben umgekehrt unentdeckt.
- */
-export async function checkCrossref(
-  records: readonly Record<string, unknown>[],
-  rowMap: Record<string, number> = {},
-  timeoutMs = 120_000
-): Promise<{ issues: ValidationIssue[]; unavailable: string | null }> {
-  if (records.length === 0) return { issues: [], unavailable: null }
-  try {
-    const antwort = await postCrossref(records.map(querSicht), rowMap, timeoutMs)
-    return { issues: antwort.issues.map((i) => ({ source: 'crossref' as const, ...i })), unavailable: null }
-  } catch (e) {
-    const grund = netzGrund(e, timeoutMs)
-    meldeUnerreichbar('/crossref', grund, e)
-    return {
-      issues: [{
-        severity: 'warning',
-        source: 'crossref',
-        code: 'validation_unavailable',
-        params: { kind: 'crossref' },
-        detail: grund,
-        message: `Die satzuebergreifende Pruefung war nicht moeglich: ${grund}. Kennungen und Verweise wurden nicht geprueft.`
-      }],
-      unavailable: grund
-    }
-  }
-}
-
-async function postCrossref(
-  records: readonly Record<string, unknown>[],
-  rowMap: Record<string, number>,
-  timeoutMs: number
-): Promise<{ checked: number; issues: ValidationIssue[] }> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    const res = await fetch(`${baseUrl()}/crossref`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ records, row_map: rowMap }),
-      signal: controller.signal
-    })
-    if (!res.ok) throw new Error(`efi-conv antwortete mit HTTP ${res.status}.`)
-    return (await res.json()) as { checked: number; issues: ValidationIssue[] }
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-async function postCheck(
-  records: readonly Record<string, unknown>[],
-  rowMap: Record<string, number>,
-  timeoutMs: number
-): Promise<CheckResponse> {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), timeoutMs)
-  try {
-    const res = await fetch(`${baseUrl()}/check`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ records, row_map: rowMap }),
-      signal: controller.signal
-    })
-    if (!res.ok) throw new Error(`efi-conv antwortete mit HTTP ${res.status}.`)
-    return (await res.json()) as CheckResponse
-  } finally {
-    clearTimeout(timer)
-  }
-}
-
-/** Schemainformation des Dienstes, fuer den Bericht. */
-export async function schemaInfo(timeoutMs = 10_000): Promise<{ version: string | null; source: string | null } | null> {
+/** Schemainformation des Dienstes, fuer den Bericht und die Profilkennung. */
+export async function schemaInfo(
+  timeoutMs = 10_000
+): Promise<{ version: string | null; source: string | null; sha256: string | null; package: string | null } | null> {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(`${baseUrl()}/health`, { signal: controller.signal })
     if (!res.ok) return null
-    const body = (await res.json()) as { schema?: { version?: string | null; source?: string | null } }
-    return { version: body.schema?.version ?? null, source: body.schema?.source ?? null }
+    const body = (await res.json()) as { schema?: Partial<ReportSchema> }
+    return {
+      version: body.schema?.version ?? null,
+      source: body.schema?.source ?? null,
+      sha256: body.schema?.sha256 ?? null,
+      package: body.schema?.package ?? null
+    }
   } catch {
     return null
   } finally {
@@ -324,10 +213,341 @@ export async function schemaInfo(timeoutMs = 10_000): Promise<{ version: string 
   }
 }
 
-/** Ein Ladefehler des Pruefdienstes, den die eigene Pflichtfeldmeldung schon abdeckt. */
-export function doppeltePflichtmeldung(issue: ValidationIssue, pflichtGemeldet: ReadonlySet<number>): boolean {
-  if (issue.code !== 'model_invalid' || issue.record === undefined) return false
-  if (!pflichtGemeldet.has(issue.record)) return false
-  const p = issue.params ?? {}
-  return p['kind'] === 'missing' && (p['field'] === 'type' || p['field'] === 'has_primary_title')
+/* ------------------------------------------------------------ Abbildung */
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
+
+/**
+ * Klassenname aus einer Kategorie, wie ihn ``record_label`` verwendet.
+ *
+ * ``avefi:WorkVariant`` und die URI-Form des Schemas ergeben beide
+ * ``WorkVariant``.
+ */
+function className(category: unknown): string | null {
+  if (typeof category !== 'string' || category === '') return null
+  const tail = category.replace(/\/+$/, '').split('/').pop() ?? category
+  const name = tail.split(':').pop() ?? tail
+  return name === '' ? null : name
+}
+
+/**
+ * Nachbildung von ``avefi_validate.record_label``.
+ *
+ * ``Type.identifier`` mit der ersten nicht-leeren Kennung, sonst ``Type``.
+ * Der Vertrag dokumentiert diese Form; ein Test haelt sie gegen die Werte
+ * des gepinnten Pakets.
+ */
+export function recordLabel(record: Record<string, unknown>): string | null {
+  const name = className(record['category'])
+  if (name === null) return null
+  const identifiers = record['has_identifier']
+  if (Array.isArray(identifiers)) {
+    for (const identifier of identifiers) {
+      if (!isRecord(identifier)) continue
+      const id = identifier['id']
+      if (typeof id === 'string' && id !== '') return `${name}.${id}`
+    }
+  }
+  return name
+}
+
+interface LabelIndex {
+  byLabel: Map<string, number[]>
+  byClass: Map<string, number[]>
+}
+
+/** Knotennummern je Vertragslabel, aus demselben Dokument, das geprueft wurde. */
+function labelIndex(document: string): LabelIndex {
+  const byLabel = new Map<string, number[]>()
+  const byClass = new Map<string, number[]>()
+  const add = (map: Map<string, number[]>, key: string, index: number): void => {
+    const list = map.get(key)
+    if (list === undefined) map.set(key, [index])
+    else list.push(index)
+  }
+
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(document)
+  } catch {
+    return { byLabel, byClass }
+  }
+  const nodes = Array.isArray(parsed) ? parsed : [parsed]
+  nodes.forEach((node, position) => {
+    if (!isRecord(node)) return
+    const index = position + 1
+    add(byLabel, `item[${position}]`, index)
+    const name = className(node['category'])
+    if (name !== null) add(byClass, name, index)
+    const label = recordLabel(node)
+    if (label !== null) add(byLabel, label, index)
+  })
+  return { byLabel, byClass }
+}
+
+/** Knotennummern zu einem Vertragslabel. */
+function indicesFor(index: LabelIndex, label: string | null): number[] {
+  if (label === null) return []
+  const positional = /^item\[(\d+)\]$/.exec(label)
+  if (positional !== null) return [Number(positional[1]) + 1]
+  return index.byLabel.get(label) ?? index.byClass.get(label) ?? []
+}
+
+/**
+ * Schemafeld aus einem RFC-6901-Pointer.
+ *
+ * Zahlen sind Positionen in Listen, keine Feldnamen. Aus
+ * ``/has_event/0/has_date`` wird ``has_event.has_date``.
+ */
+export function pointerToField(pointer: string | null): string | undefined {
+  if (pointer === null || pointer === '') return undefined
+  const parts = pointer
+    .replace(/^\//, '')
+    .split('/')
+    .filter((part) => part !== '')
+    .map((part) => part.replace(/~1/g, '/').replace(/~0/g, '~'))
+  const fields = parts.filter((part) => !/^\d+$/.test(part))
+  return fields.length === 0 ? undefined : fields.join('.')
+}
+
+function sourceForCode(code: string): IssueSource {
+  return REPORT_SOURCES[code as keyof typeof REPORT_SOURCES] ?? 'schema'
+}
+
+function textValue(value: unknown): string | undefined {
+  if (typeof value === 'string' && value !== '') return value
+  if (typeof value === 'number') return String(value)
+  return undefined
+}
+
+/** Die Werte, die die Oberflaeche neben dem Satz als „Wert" zeigt. */
+function issueValue(diagnostic: ContractDiagnostic): string | undefined {
+  const display = diagnostic.display ?? {}
+  return textValue(display['value'])
+    ?? textValue(diagnostic.params?.['value'])
+    ?? textValue(diagnostic.params?.['date'])
+    ?? textValue(diagnostic.params?.['identifier'])
+    ?? textValue(diagnostic.params?.['reference'])
+    ?? textValue(diagnostic.params?.['found'])
+}
+
+function toIssue(
+  diagnostic: ContractDiagnostic,
+  record: number | undefined,
+  row: number | undefined
+): ValidationIssue {
+  const pointer = typeof diagnostic.pointer === 'string' ? diagnostic.pointer : undefined
+  const targetField = pointerToField(pointer ?? null)
+  const value = issueValue(diagnostic)
+  const display = diagnostic.display
+  return {
+    severity: diagnostic.severity,
+    source: sourceForCode(diagnostic.code),
+    code: diagnostic.code,
+    message: diagnostic.message,
+    detail: diagnostic.message,
+    params: diagnostic.params ?? {},
+    ...(pointer !== undefined ? { pointer } : {}),
+    ...(targetField !== undefined ? { targetField } : {}),
+    ...(record !== undefined ? { record } : {}),
+    ...(row !== undefined ? { row } : {}),
+    ...(value !== undefined ? { value } : {}),
+    ...(display !== undefined ? { display } : {})
+  }
+}
+
+function mapDiagnostics(
+  file: ContractFile,
+  index: LabelIndex,
+  options: ReportOptions
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = []
+  for (const diagnostic of file.diagnostics) {
+    const records = indicesFor(index, diagnostic.record)
+    if (records.length === 0) {
+      issues.push(toIssue(diagnostic, undefined, undefined))
+      continue
+    }
+    // Eine Kennung kann mehrfach vorkommen; dann sind alle Traeger betroffen.
+    for (const record of records) {
+      issues.push(toIssue(diagnostic, record, options.rows?.[record - 1] ?? undefined))
+    }
+  }
+  return issues
+}
+
+function mapRemovals(file: ContractFile, index: LabelIndex): MappedRemoval[] {
+  const removals: MappedRemoval[] = []
+  for (const removal of file.removed) {
+    const records = indicesFor(index, removal.record)
+    if (records.length === 0) {
+      removals.push({
+        record: null, label: removal.record, reason: removal.reason, because: removal.because
+      })
+      continue
+    }
+    for (const record of records) {
+      removals.push({
+        record, label: removal.record, reason: removal.reason, because: removal.because
+      })
+    }
+  }
+  return removals
+}
+
+function emptyOutcome(): ReportOutcome {
+  return {
+    ok: true,
+    checked: 0,
+    valid: 0,
+    issues: [],
+    removed: [],
+    counts: null,
+    reportContract: null,
+    schema: null,
+    tool: null,
+    unavailable: null
+  }
+}
+
+function unavailableOutcome(grund: string): ReportOutcome {
+  return {
+    ...emptyOutcome(),
+    ok: false,
+    unavailable: grund,
+    issues: [{
+      severity: 'warning',
+      source: 'schema',
+      code: 'validation_unavailable',
+      params: { kind: 'report' },
+      detail: grund,
+      message: `Die Pruefung gegen das AVefi-Schema war nicht moeglich: ${grund}. Es wurde nichts ausgewertet.`
+    }]
+  }
+}
+
+/** Vertragsdiagnosen in ValidationIssues und Zaehlwerte uebersetzen. */
+function interpret(envelope: ReportEnvelope, document: string, options: ReportOptions): ReportOutcome {
+  const version = envelope?.report?.version
+  if (version !== EXPECTED_REPORT_CONTRACT) {
+    return unavailableOutcome(
+      `Der Pr\u00fcfdienst spricht Berichtsvertrag ${String(version ?? 'unbekannt')}, `
+      + `erwartet wird ${EXPECTED_REPORT_CONTRACT}. Es wurde nichts ausgewertet.`
+    )
+  }
+  const file = envelope.files?.[0] as ContractFile | undefined
+  if (file === undefined) {
+    return unavailableOutcome('Der Prüfdienst lieferte keinen Dateibericht.')
+  }
+
+  const index = labelIndex(document)
+  const issues = mapDiagnostics(file, index, options)
+  const removed = mapRemovals(file, index)
+  const beanstandet = new Set<number>()
+  for (const issue of issues) {
+    if (issue.severity === 'error' && issue.record !== undefined) beanstandet.add(issue.record)
+  }
+  for (const removal of removed) {
+    if (removal.record !== null) beanstandet.add(removal.record)
+  }
+
+  const checked = file.counts?.initial ?? 0
+  const counts = file.counts ?? null
+  return {
+    ok: file.passed,
+    checked,
+    valid: Math.max(0, checked - beanstandet.size),
+    issues,
+    removed,
+    counts,
+    reportContract: version,
+    schema: envelope.schema ?? null,
+    tool: envelope.tool ?? null,
+    unavailable: null
+  }
+}
+
+async function postReport(document: string, timeoutMs: number): Promise<ReportEnvelope> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
+  try {
+    const res = await fetch(`${baseUrl()}/report`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: document,
+      signal: controller.signal
+    })
+    if (!res.ok) throw new Error(`Der Prüfdienst antwortete mit HTTP ${res.status}.`)
+    return (await res.json()) as ReportEnvelope
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * Ein geschlossenes Dokument pruefen: Editor und Vorschau.
+ *
+ * Uebergeben wird das JSON, das auch gespeichert wuerde. Der Dienst sieht den
+ * ganzen Bestand und damit auch die Regeln ueber mehrere Saetze.
+ */
+export async function reportDocument(
+  document: string,
+  timeoutMs = 120_000,
+  options: ReportOptions = {}
+): Promise<ReportOutcome> {
+  if (document.trim() === '') return emptyOutcome()
+  try {
+    return interpret(await postReport(document, timeoutMs), document, options)
+  } catch (e) {
+    const grund = netzGrund(e, timeoutMs)
+    meldeUnerreichbar('/report', grund, e)
+    return unavailableOutcome(grund)
+  }
+}
+
+/** Die ausgelieferte Datei pruefen: genau das, was die Institution weitergibt. */
+export async function reportFile(
+  path: string,
+  timeoutMs = 120_000,
+  options: ReportOptions = {}
+): Promise<ReportOutcome> {
+  let document: string
+  try {
+    document = await readFile(path, 'utf8')
+  } catch (e) {
+    const grund = e instanceof Error ? e.message : String(e)
+    return unavailableOutcome(grund)
+  }
+  return reportDocument(document, timeoutMs, options)
+}
+
+/** Der Code, den der Dienst fuer einen nicht ladbaren Satz vergibt. */
+const LOAD_FAILURE_CODE = 'record.unparseable'
+
+/**
+ * Die eigene Pflichtfeldmeldung deckt diesen Ladefehler bereits ab.
+ *
+ * Ein Werk ohne Werkart oder Haupttitel meldet die Vollstaendigkeitspruefung
+ * genauer. Der Vertrag meldet denselben Fall als ``record.unparseable`` mit
+ * ``params.errors``; doppelt soll er nicht in der Liste stehen.
+ */
+export function unterdruecktPflichtmeldung(
+  issue: ValidationIssue,
+  pflichtGemeldet: ReadonlySet<number>
+): boolean {
+  if (issue.code !== LOAD_FAILURE_CODE || issue.record === undefined) return false
+  if (!pflichtGemeldet.has(issue.record)) return false
+  const errors = issue.params?.['errors']
+  if (!Array.isArray(errors)) return false
+  return errors.some((error) => {
+    if (!isRecord(error) || error['type'] !== 'missing') return false
+    const loc = error['loc']
+    if (!Array.isArray(loc)) return false
+    const last = loc[loc.length - 1]
+    return last === 'type' || last === 'has_primary_title'
+  })
+}
+
+export type { ReportHeader }

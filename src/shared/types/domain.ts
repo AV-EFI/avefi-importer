@@ -153,6 +153,11 @@ export interface ValidationIssue {
   sourceField?: string
   /** Pfad im AVefi-Schema, z. B. has_primary_title.has_name */
   targetField?: string
+  /**
+   * RFC-6901-Pointer des Berichts, unveraendert. Er zeigt genauer als
+   * `targetField`: Dort sind Listenpositionen entfernt, hier nicht.
+   */
+  pointer?: string
   /** Der Wert, an dem es scheiterte — gekuerzt, nie ein ganzer Datensatz. */
   value?: string
   /** Stabiler Bezeichner fuer Uebersetzung und Gruppierung. */
@@ -161,8 +166,19 @@ export interface ValidationIssue {
    * Bausteine des Satzes, damit die Oberflaeche ihn in ihrer Sprache bauen
    * kann. Bis zum 07.09.2026 trug `message` den fertigen deutschen Satz des
    * Mappingkerns, und die englische Oberflaeche zeigte ihn unveraendert.
+   *
+   * Der Berichtsvertrag fuehrt hier auch Listen (etwa `expected`, `members`,
+   * `errors`); sie bleiben unveraendert und werden erst beim Satzbau
+   * zusammengefasst.
    */
-  params?: Record<string, string | number>
+  params?: Record<string, unknown>
+  /**
+   * Praesentationsangaben zu `schema.violation`: `kind`, `field`, `missing`,
+   * `value` usw. Der Dienst liest sie aus dem Dokument, entscheidet damit
+   * aber nichts. Sie stehen getrennt von `params`, damit der Vertrag rein
+   * bleibt.
+   */
+  display?: Record<string, unknown>
   /**
    * Wortlaut des Pruefwerkzeugs (Pydantic, jsonschema, efi-conv), unuebersetzt.
    * Die Oberflaeche baut den Satz aus `code` und `params` in ihrer Sprache und
@@ -187,7 +203,15 @@ export interface ImportReport {
   issues: ValidationIssue[]
   /** Belegung je Kernfeld: Feldschluessel -> gefuellt von wie vielen. */
   coverage?: Record<string, { filled: number; total: number }>
+  /** Version des AVefi-Schemadokuments, nicht des Pruefpakets. */
   schemaVersion?: string
+  /** Paket, das geprueft hat (`avefi_schema`). */
+  validatorPackage?: string
+  /** Fassung des Berichtsvertrags, z. B. `1.1`. */
+  reportContract?: string
+  /** Pruefsumme des Schemadokuments, fuer die Reproduzierbarkeit. */
+  schemaSha256?: string
+  /** Aus Berichten vor der Vertragsumstellung; bleibt lesbar. */
   efiConvVersion?: string
   startedAt?: string
   finishedAt?: string
@@ -541,7 +565,12 @@ export interface CheckResponse {
   checked: number
   valid: number
   issues: ValidationIssue[]
-  schema?: { version?: string | null; source?: string | null } | null
+  schema?: {
+    version?: string | null
+    source?: string | null
+    sha256?: string | null
+    package?: string | null
+  } | null
   unavailable: string | null
   completeness?: number
   hints: CompletenessHint[]

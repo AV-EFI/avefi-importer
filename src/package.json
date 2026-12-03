@@ -17,6 +17,7 @@
     "worker:dev": "tsx watch server/worker/main.ts",
     "migrate": "tsx server/db/migrate.ts",
     "seed": "tsx server/db/seed.ts",
+    "generate:report-types": "node scripts/generate-report-types.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "nuxt typecheck"

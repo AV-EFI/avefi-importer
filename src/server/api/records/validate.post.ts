@@ -15,7 +15,7 @@
  */
 import { z } from 'zod'
 import { completeness, completenessIssues } from '../../lib/mapping/index'
-import { checkRecords } from '../../worker/validate'
+import { reportDocument } from '../../worker/validate'
 import { requireUser } from '../../utils/session'
 import { fail, noStore } from '../imports/_lib'
 import { authorityInNameIssues } from './_record'
@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
     ...parsed.data.items
   ]
 
-  const result = await checkRecords(nodes, {}, 20_000)
+  const result = await reportDocument(JSON.stringify(nodes), 20_000)
 
   return {
     checked: result.checked,

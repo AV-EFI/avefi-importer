@@ -104,10 +104,12 @@ describe('befund', () => {
     expect(fuer('en').befund(issue)).toBe('alter Satz')
   })
 
-  // #45: „den Datensatz enthält Angaben …“ — ein Satz fuer den ganzen Datensatz
-  const ganz = (kind: string, extra: Record<string, string> = {}): ValidationIssue => ({
-    severity: 'error', code: 'schema', message: 'Das AVefi-Schema beanstandet den Datensatz.',
-    params: { kind, field: '', ...extra }
+  // #45: „den Datensatz enthält Angaben …“ — ein Satz fuer den ganzen Datensatz.
+  // Seit Berichtsvertrag 1.1 heisst der Code `schema.violation`; die Art der
+  // Verletzung und das Feld stehen in `display`, `params` bleibt Vertrag.
+  const ganz = (kind: string, extra: Record<string, unknown> = {}): ValidationIssue => ({
+    severity: 'error', code: 'schema.violation', message: 'Das AVefi-Schema beanstandet den Datensatz.',
+    params: { keyword: kind }, display: { kind, field: '', ...extra }
   })
 
   it('bildet fuer den ganzen Datensatz einen eigenen Satz', () => {
@@ -119,13 +121,34 @@ describe('befund', () => {
       'The record contains properties the schema does not provide: type.')
   })
 
-  it('behaelt den Akkusativ, wo er passt', () => {
-    expect(fuer('de').befund(ganz('unbekannt'))).toBe('Das AVefi-Schema beanstandet den Datensatz.')
+  it('nimmt bei unbekannter Art den allgemeinen Satz fuer den ganzen Datensatz', () => {
+    expect(fuer('de').befund(ganz('unbekannt'))).toBe('Der Datensatz verletzt das AVefi-Schema.')
   })
 
   it('nimmt mit Feld weiter den Satz mit Feld', () => {
     expect(fuer('de').befund(ganz('additionalProperties', { field: 'has_event.0', extra: 'x' }))).toBe(
       'has_event.0 enthält Angaben, die das Schema dort nicht vorsieht: x.')
+  })
+
+  it('zieht die Praesentationsangaben aus display heran, ohne params zu aendern', () => {
+    const issue: ValidationIssue = {
+      severity: 'error', code: 'schema.violation', message: 'The AVefi schema objects …',
+      params: { keyword: 'enum', expected: ['PreferredTitle', 'SuppliedDevisedTitle'] },
+      display: { kind: 'enum', field: 'has_primary_title.type', value: 'TitleProper', allowed: 'PreferredTitle, SuppliedDevisedTitle' }
+    }
+    expect(fuer('de').befund(issue)).toBe(
+      '„TitleProper“ ist an has_primary_title.type kein zulässiger Wert. Zulässig: PreferredTitle, SuppliedDevisedTitle.')
+    expect(issue.params).toEqual({ keyword: 'enum', expected: ['PreferredTitle', 'SuppliedDevisedTitle'] })
+  })
+
+  it('fasst Listen aus dem Vertrag zu einer Aufzaehlung zusammen', () => {
+    const issue: ValidationIssue = {
+      severity: 'error', code: 'reference.cycle', record: 1, pointer: '/is_part_of',
+      message: 'reference cycle',
+      params: { members: ['WorkVariant.w1', 'WorkVariant.w2'], relations: ['is_part_of'] }
+    }
+    expect(fuer('de').befund(issue)).toBe(
+      'Ein Verweiszyklus verbindet WorkVariant.w1, WorkVariant.w2 über is_part_of. Zyklische Verweise lassen sich nicht auflösen.')
   })
 })
 

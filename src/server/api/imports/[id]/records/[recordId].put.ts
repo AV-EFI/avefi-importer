@@ -18,7 +18,7 @@ import { db } from '../../../../db'
 import { findRecord, saveRecord } from '../../../../lib/records'
 import { completenessIssues, coreScore, coreState } from '../../../../lib/mapping/index'
 import type { SaveResponse } from '#shared/types/domain'
-import { checkRecords } from '../../../../worker/validate'
+import { reportDocument } from '../../../../worker/validate'
 import { fail, ownedImport } from '../../_lib'
 import { authorityInNameIssues, canonicalOf, sourceOf } from '../../../records/_record'
 
@@ -68,7 +68,7 @@ export default defineEventHandler(async (event): Promise<SaveResponse> => {
   const stored = saved === null ? canonicalOf(existing) : canonicalOf(saved)
 
   const nodes = [work, ...manifestations, ...items] as Record<string, unknown>[]
-  const check = await checkRecords(nodes, {}, 20_000)
+  const check = await reportDocument(JSON.stringify(nodes), 20_000)
 
   return {
     ok: true,

@@ -1,112 +1,173 @@
 /*
- * Jeder Code im Pruefbericht hat einen Satz in beiden Sprachen.
+ * Der Berichtsvertrag als Waechter.
  *
- * Stefan Stretz am 29.09.2026 in AV-EFI/avefi-importer#10: Der Waechter in
- * meldungscodes.test.ts erfasste nur Codes mit Punkt ("authority.kind-mismatch").
- * Die Codes des Konverters, des Workers und des Pruefdienstes haben keinen
- * Punkt (`missing_title`, `identifier_not_unique`) und fielen durch — und der
- * Pruefbericht zeigte ohnehin nur den deutschen Serversatz.
+ * Die eingecheckte Oberflaeche (`contract-surface.json`) stammt aus
+ * `avefi_validate.report_surface()` des gepinnten Commits. Aus ihr entstehen
+ * `shared/types/report.generated.ts` und alle hier geprueften Aussagen:
  *
- * Gelesen wird wie dort der Quelltext, nicht ein Lauf: gerade die seltenen
- * Pfade (Arbeitsmappe unlesbar, Pruefdienst nicht erreichbar) laufen beim
- * Testen nicht durch.
+ *  - die erzeugten Typen stimmen noch mit der Oberflaeche ueberein,
+ *  - jeder Diagnosecode ist genau einer Herkunft zugeordnet,
+ *  - jeder Diagnosecode hat in beiden Sprachen einen Satz,
+ *  - kein Satz verwendet einen Platzhalter, den der Vertrag nicht liefert,
+ *  - Saetze fuer bereits gespeicherte Berichte bleiben erhalten.
  *
- * Quellen:
- *  - TypeScript unter server/lib/converters, server/worker und der
- *    Datensatzeditor (`code: '...'`),
- *  - der Pruefdienst efi-conv/service.py (`"code": "..."` und die Regelarten),
- *  - die Vollstaendigkeitshinweise, die als Fehler in den Bericht gehen,
- *  - die Codes der zeilengenauen Diagnose (`parse_*`), auch die zusammengesetzten.
+ * Der Vertrag nennt Formen, nicht Bedeutung. Deshalb bleiben `source`,
+ * `display`, `targetField` und die Einordnung als Streichungsgrund lokal — aber
+ * jede neue Vertragsform muss hier bewusst auftauchen.
  */
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
-import { BERICHTSTEXT } from '../../server/lib/mapping/completeness.js'
 import { BRAUCHT_BAUSTEINE } from '../../shared/meldungscodes'
+import { REMOVAL_ONLY_CODES, REPORT_SOURCES } from '../../server/worker/validate'
+import {
+  REPORT_CODES,
+  REPORT_ENVELOPE_KEYS,
+  REPORT_PARAMS,
+  REPORT_POINTERS,
+  REPORT_SEVERITIES
+} from '../../shared/types/report.generated'
 
-const LOCALES = 'i18n/locales'
-
-function tsDateien(pfad: string): string[] {
-  if (!statSync(pfad).isDirectory()) return [pfad]
-  return readdirSync(pfad).flatMap((name) => tsDateien(join(pfad, name))).filter((p) => p.endsWith('.ts'))
+interface Surface {
+  blocks: Record<string, string[]>
+  codes: string[]
+  keys: string[]
+  params: Record<string, string[]>
+  pointers: Record<string, string[]>
+  severities: string[]
 }
 
-const TS_QUELLEN = ['server/lib/converters', 'server/worker', 'server/api/records/_record.ts']
-
-function berichtsCodes(): string[] {
-  const codes = new Set<string>()
-  for (const pfad of TS_QUELLEN.flatMap(tsDateien)) {
-    if (pfad.endsWith('parseDiagnostics.ts')) continue
-    for (const m of readFileSync(pfad, 'utf8').matchAll(/\bcode: '([a-z][a-z_]*)'/g)) codes.add(m[1]!)
-  }
-  const dienst = readFileSync('efi-conv/service.py', 'utf8')
-  for (const m of dienst.matchAll(/"code": "([a-z_]+)"/g)) codes.add(m[1]!)
-  for (const m of dienst.matchAll(/"(rule_[a-z_]+)"/g)) codes.add(m[1]!)
-  for (const code of Object.keys(BERICHTSTEXT)) codes.add(code.replace(/[.-]/g, '_'))
-  return [...codes].sort()
-}
-
-/** Die Einteilung aus einer Funktion wie jsonArt lesen: jedes `return '...'`. */
-function arten(text: string, funktion: string): string[] {
-  const rumpf = new RegExp(`function ${funktion}\\([^)]*\\): string \\{([\\s\\S]*?)\\n\\}`).exec(text)?.[1] ?? ''
-  return [...rumpf.matchAll(/return '([a-z]+)'/g)].map((m) => m[1]!)
-}
-
-function diagnoseCodes(): string[] {
-  const text = readFileSync('server/lib/converters/parseDiagnostics.ts', 'utf8')
-  const codes = new Set<string>()
-  for (const m of text.matchAll(/'(parse_[a-z_]+)'/g)) codes.add(m[1]!)
-  for (const a of arten(text, 'jsonArt')) codes.add(`parse_json_${a}`)
-  for (const a of arten(text, 'xmlArt')) codes.add(`parse_xml_${a}`)
-  return [...codes].sort()
-}
+const surface = JSON.parse(readFileSync('tests/pruefung/contract-surface.json', 'utf8')) as Surface
 
 function bereich(sprache: string, name: string): Record<string, string> {
-  const doc = JSON.parse(readFileSync(`${LOCALES}/${sprache}/imports.json`, 'utf8')) as {
+  const doc = JSON.parse(readFileSync(`i18n/locales/${sprache}/imports.json`, 'utf8')) as {
     imports: Record<string, Record<string, string>>
   }
   return doc.imports[name] ?? {}
 }
 
-/** `schema__enum` gehoert zum Code `schema`. */
+/** `schema__enum` und `schema.violation` gehoeren beide zu einem Code. */
+const norm = (code: string): string => code.replace(/[.-]/g, '_')
 const basis = (key: string): string => key.split('__')[0]!
 
-describe('Berichtscodes', () => {
-  it('findet ueberhaupt Codes — sonst prueft dieser Test nichts', () => {
-    expect(berichtsCodes().length).toBeGreaterThan(25)
-    expect(berichtsCodes()).toContain('identifier_not_unique')
-    expect(berichtsCodes()).toContain('rule_period')
-    expect(diagnoseCodes()).toContain('parse_json_comma')
-    expect(diagnoseCodes()).toContain('parse_xml_other')
+/**
+ * Praesentationsangaben, die der Dienst neben `params` zu `schema.violation`
+ * liefert. Sie sind bewusst nicht Teil des Vertrags; nur ihre Namen sind hier
+ * festgelegt, damit der Satzbau sie verwenden darf.
+ */
+const DISPLAY_KEYS = ['allowed', 'expected', 'extra', 'field', 'kind', 'limit', 'missing', 'value']
+
+/**
+ * Codes, die nur noch in bereits gespeicherten Berichten stehen. Ihre Saetze
+ * werden nicht geloescht, damit alte Berichte lesbar bleiben.
+ */
+const LEGACY = new Set([
+  'authority_in_name',
+  'dangling_reference',
+  'hint_noPrimaryTitle',
+  'hint_noWorkType',
+  'identifier_not_unique',
+  'issues_truncated',
+  'item_without_manifestation',
+  'mapping_failed',
+  'missing_identifier',
+  'missing_title',
+  'model_invalid',
+  'no_header',
+  'no_items_associated',
+  'no_records',
+  'no_usable_sheet',
+  'read_failed',
+  'rule_date',
+  'rule_empty_name',
+  'rule_field_limit',
+  'rule_invalid_value',
+  'rule_period',
+  'rule_removed_without_pid',
+  'rule_title_type',
+  'rules_unavailable',
+  'schema',
+  'unmapped_field',
+  'validation_unavailable',
+  'workbook_format_unsupported',
+  'workbook_unreadable'
+])
+
+/** Bausteine, die `useMeldungstext` beim Sammelsatz selbst anhaengt. */
+const SAMMEL = new Set(['beispiele', 'betrifft', 'zeilen'])
+
+const DIAGNOSE = REPORT_CODES.filter((code) => !REMOVAL_ONLY_CODES.has(code))
+
+describe('Oberflaeche', () => {
+  it('stimmt mit der eingecheckten Oberflaeche ueberein', () => {
+    expect([...REPORT_CODES]).toEqual(surface.codes)
+    expect([...REPORT_SEVERITIES]).toEqual(surface.severities)
+    expect([...REPORT_ENVELOPE_KEYS]).toEqual(surface.keys)
+    expect(REPORT_PARAMS).toEqual(surface.params)
+    expect(REPORT_POINTERS).toEqual(surface.pointers)
   })
 
-  for (const sprache of ['de', 'en']) {
-    it(`hat zu jedem Berichtscode einen Satz (${sprache})`, () => {
-      const vorhanden = Object.keys(bereich(sprache, 'issueText'))
-      const fehlend = berichtsCodes().filter((c) => !vorhanden.some((k) => basis(k) === c))
-      expect(fehlend, `ohne Satz in ${sprache}/imports.json › issueText`).toEqual([])
-    })
+  it('ordnet jeden Diagnosecode genau einer Herkunft zu', () => {
+    expect(Object.keys(REPORT_SOURCES).sort()).toEqual([...DIAGNOSE].sort())
+  })
 
-    it(`hat zu jedem Diagnosecode Satz und Hinweis (${sprache})`, () => {
-      const text = bereich(sprache, 'diagText')
-      const hint = bereich(sprache, 'diagHint')
-      expect(diagnoseCodes().filter((c) => text[c] === undefined), 'ohne diagText').toEqual([])
-      expect(diagnoseCodes().filter((c) => hint[c] === undefined), 'ohne diagHint').toEqual([])
-    })
-
-    it(`hat keinen Satz ohne zugehoerigen Code (${sprache})`, () => {
-      const erzeugt = new Set([...berichtsCodes(), 'betrifft', 'beispiele', 'zeilen'])
-      const verwaist = Object.keys(bereich(sprache, 'issueText')).filter((k) => !erzeugt.has(basis(k)))
-      expect(verwaist, `verwaist in ${sprache}`).toEqual([])
-      const diag = new Set(diagnoseCodes())
-      expect(Object.keys(bereich(sprache, 'diagText')).filter((k) => !diag.has(k))).toEqual([])
-      expect(Object.keys(bereich(sprache, 'diagHint')).filter((k) => !diag.has(k))).toEqual([])
-    })
-  }
-
-  it('kennt nur Codes als „braucht Bausteine", die es gibt', () => {
-    const erzeugt = new Set([...berichtsCodes(), 'merge.conflict', 'identifier.duplicate'])
-    expect([...BRAUCHT_BAUSTEINE].filter((c) => !erzeugt.has(c))).toEqual([])
+  it('fuehrt nur Streichungsgruende ohne Meldung', () => {
+    expect([...REMOVAL_ONLY_CODES]).toEqual(['record.invalid'])
   })
 })
 
+describe('Saetze', () => {
+  for (const sprache of ['de', 'en']) {
+    it(`hat zu jedem Diagnosecode einen Satz (${sprache})`, () => {
+      const vorhanden = Object.keys(bereich(sprache, 'issueText'))
+      const fehlend = DIAGNOSE.filter((code) => !vorhanden.some((key) => basis(key) === norm(code)))
+      expect(fehlend, `ohne Satz in ${sprache}/imports.json › issueText`).toEqual([])
+    })
+
+    it(`verwendet nur Platzhalter, die der Vertrag liefert (${sprache})`, () => {
+      const texte = bereich(sprache, 'issueText')
+      const vertrag = new Set(REPORT_CODES.map(norm))
+      const fehler: string[] = []
+      for (const [key, satz] of Object.entries(texte)) {
+        const grund = basis(key)
+        if (!vertrag.has(grund)) continue
+        const code = REPORT_CODES.find((c) => norm(c) === grund)
+        if (code === undefined) continue
+        const erlaubt = new Set(REPORT_PARAMS[code])
+        // `schema.violation` traegt im Vertrag nur keyword/expected; Feld,
+        // Wert und Grenze liest der Dienst aus dem Dokument.
+        if (code === 'schema.violation') for (const name of DISPLAY_KEYS) erlaubt.add(name)
+        for (const match of satz.matchAll(/\{(\w+)\}/g)) {
+          if (!erlaubt.has(match[1]!)) fehler.push(`${key}: {${match[1]}}`)
+        }
+      }
+      expect(fehler).toEqual([])
+    })
+
+    it(`hat keinen Satz ohne Code (${sprache})`, () => {
+      const vertrag = new Set(REPORT_CODES.map(norm))
+      const verwaist = Object.keys(bereich(sprache, 'issueText'))
+        .map(basis)
+        .filter((code) => !vertrag.has(code) && !LEGACY.has(code) && !SAMMEL.has(code))
+      expect(verwaist, `verwaist in ${sprache}`).toEqual([])
+    })
+  }
+
+  it('behaelt Saetze fuer bereits gespeicherte Berichte', () => {
+    const erwartet = [
+      'dangling_reference', 'identifier_not_unique', 'missing_title', 'model_invalid',
+      'no_items_associated', 'rule_date', 'rule_period', 'schema'
+    ]
+    for (const sprache of ['de', 'en']) {
+      const texte = bereich(sprache, 'issueText')
+      expect(
+        erwartet.filter((code) => !Object.keys(texte).some((key) => basis(key) === code)),
+        `in ${sprache}`
+      ).toEqual([])
+    }
+  })
+
+  it('kennt nur Codes als „braucht Bausteine", die es gibt', () => {
+    const bekannt = new Set([...REPORT_CODES.map(norm), ...LEGACY, norm('merge.conflict')])
+    expect([...BRAUCHT_BAUSTEINE].filter((code) => !bekannt.has(norm(code)))).toEqual([])
+  })
+})

@@ -85,16 +85,34 @@ const HANDBUCH: Record<string, string> = {
   no_items_associated: '03-bearbeiten-und-validieren#kein-exemplar-zur-manifestation',
   authority_ambiguous: '03-bearbeiten-und-validieren#normdatentreffer-ist-mehrdeutig',
   schema: '03-bearbeiten-und-validieren#verstoss-gegen-das-avefi-schema',
-  model_invalid: '03-bearbeiten-und-validieren#efi-conv-kann-den-datensatz-nicht-laden',
-  rule_period: '03-bearbeiten-und-validieren#efi-conv-check-lehnt-den-datensatz-ab',
-  rule_date: '03-bearbeiten-und-validieren#efi-conv-check-lehnt-den-datensatz-ab',
-  rule_field_limit: '03-bearbeiten-und-validieren#efi-conv-check-lehnt-den-datensatz-ab',
-  rule_empty_name: '03-bearbeiten-und-validieren#efi-conv-check-lehnt-den-datensatz-ab',
-  rule_title_type: '03-bearbeiten-und-validieren#efi-conv-check-lehnt-den-datensatz-ab',
-  rule_removed_without_pid: '03-bearbeiten-und-validieren#efi-conv-check-lehnt-den-datensatz-ab',
-  rule_invalid_value: '03-bearbeiten-und-validieren#efi-conv-check-lehnt-den-datensatz-ab',
+  model_invalid: '03-bearbeiten-und-validieren#avefi-validate-kann-den-datensatz-nicht-laden',
+  rule_period: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  rule_date: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  rule_field_limit: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  rule_empty_name: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  rule_title_type: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  rule_removed_without_pid: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  rule_invalid_value: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
   missing_identifier: '03-bearbeiten-und-validieren#kennung-fehlt',
-  validation_unavailable: '03-bearbeiten-und-validieren#die-schemapruefung-war-nicht-moeglich'
+  validation_unavailable: '03-bearbeiten-und-validieren#die-schemapruefung-war-nicht-moeglich',
+  // Berichtsvertrag 1.1. Die Absaetze des Handbuchs sind auf avefi-validate
+  // umbenannt; die Anker folgen.
+  schema_violation: '03-bearbeiten-und-validieren#verstoss-gegen-das-avefi-schema',
+  date_invalid: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  date_period_order: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  field_too_long: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  name_empty: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  title_primary_type: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  access_status_removed_without_pid: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
+  record_unparseable: '03-bearbeiten-und-validieren#avefi-validate-kann-den-datensatz-nicht-laden',
+  record_missing_identifier: '03-bearbeiten-und-validieren#kennung-fehlt',
+  reference_unresolved: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
+  record_dangling: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
+  record_depends_on_invalid: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
+  reference_cycle: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
+  analytic_parent_without_items: '03-bearbeiten-und-validieren#kein-exemplar-zur-manifestation',
+  analytic_referenced_by_manifestation: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
+  analytic_without_parent: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere'
 }
 
 /** Punkt und Bindestrich sind in Codes zulaessig, in i18n-Schluesseln nicht. */

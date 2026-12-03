@@ -9,7 +9,7 @@
  */
 import { createServer } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { checkCrossref, checkRecords, netzGrund, pruefdienstStatus } from '../../server/worker/validate'
+import { netzGrund, pruefdienstStatus, reportDocument } from '../../server/worker/validate'
 
 const satz = { category: 'avefi:WorkVariant', has_identifier: [{ category: 'avefi:LocalResource', id: 'w1' }] }
 
@@ -77,21 +77,20 @@ describe('netzGrund', () => {
 })
 
 describe('Pruefbericht und Log bei unerreichbarem Dienst', () => {
-  it('traegt die Ursache in beide Warnungen ein und schreibt die Adresse nur ins Log', async () => {
+  it('traegt die Ursache in die Warnung ein und schreibt die Adresse nur ins Log', async () => {
     process.env.EFI_CONV_URL = `http://127.0.0.1:${await freierPort()}`
     const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-    const schema = await checkRecords([satz], {}, 2_000)
-    const quer = await checkCrossref([satz], {}, 2_000)
+    // Ein Aufruf prueft die ganze Lieferung; der Dienst ist nicht erreichbar.
+    const ergebnis = await reportDocument(JSON.stringify([satz]), 2_000)
 
-    for (const issue of [...schema.issues, ...quer.issues]) {
-      expect(issue.code).toBe('validation_unavailable')
-      expect(issue.detail).toContain('ECONNREFUSED')
-      expect(issue.detail).not.toContain('127.0.0.1')
-    }
+    expect(ergebnis.issues).toHaveLength(1)
+    const issue = ergebnis.issues[0]!
+    expect(issue.code).toBe('validation_unavailable')
+    expect(issue.detail).toContain('ECONNREFUSED')
+    expect(issue.detail).not.toContain('127.0.0.1')
     const zeilen = log.mock.calls.map((c) => String(c[0]))
-    expect(zeilen.some((z) => z.startsWith(`[pruefung] ${process.env.EFI_CONV_URL}/check: `))).toBe(true)
-    expect(zeilen.some((z) => z.startsWith(`[pruefung] ${process.env.EFI_CONV_URL}/crossref: `))).toBe(true)
+    expect(zeilen.some((z) => z.startsWith(`[pruefung] ${process.env.EFI_CONV_URL}/report: `))).toBe(true)
   })
 })
 

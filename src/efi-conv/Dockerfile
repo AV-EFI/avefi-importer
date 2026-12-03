@@ -1,26 +1,24 @@
-# efi-conv als Validierungsdienst.
+# Pruefdienst auf Basis von avefi-validate.
 #
-# Der Vertrag verlangt Pruefung „mit efi-conv check oder unter direkter Nutzung
-# derselben Validierungslogik". Statt die Logik nachzubauen, laeuft hier das
-# echte Paket und die Node-Anwendung fragt es ueber HTTP.
+# Der Dienst baut die Pruefung nicht nach: Er benutzt dasselbe Paket und
+# denselben Validator wie `avefi-validate`. Die Node-Anwendung fragt ihn ueber
+# HTTP und liest den Bericht nach Vertrag 1.1.
 FROM python:3.14-slim
 RUN apt-get update && apt-get install -y --no-install-recommends git \
  && rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir fastapi "uvicorn[standard]"
-# Dasselbe efi-conv wie in Leistungspaket A — referenziert, nicht nachgebaut.
-# Ueber die Bauargumente laesst sich auf den Paket-A-Fork oder einen festen
-# Commit zeigen, damit Konverter und Importer dieselbe Pruefung benutzen:
-#   docker compose build --build-arg EFI_CONV_REPO=github.com/andreaskasper/avefi-converter.git \
-#                        --build-arg EFI_CONV_REF=main efi-conv
-ARG EFI_CONV_REPO=github.com/AV-EFI/efi-conv.git
-ARG EFI_CONV_REF=main
-RUN pip install --no-cache-dir "efi-conv @ git+https://${EFI_CONV_REPO}@${EFI_CONV_REF}" \
- && python -c "import importlib.metadata as m; print('efi-conv', m.version('efi-conv'))"
-# Schema laden. Bis efi-conv 2b1eb48 legt dieser Aufruf es in den
-# Benutzer-Cache; seither kommt es als Paketdaten mit avefi-schema und der
-# Aufruf prueft nur, dass es sich laden laesst. Im laufenden Betrieb braucht
-# der Dienst kein Netz.
-RUN python -c "from efi_conv.core import check; check.get_schema_validator()"
+
+# Gepinnt ist der gepushte Commit der Fassung 0.7.0.
+# Ueber die Bauargumente laesst sich auf einen Fork oder einen anderen Commit
+# zeigen; der Vorgabewert bleibt der freigegebene Stand.
+ARG AVEFI_SCHEMA_REPO=github.com/AV-EFI/av-efi-schema.git
+ARG AVEFI_SCHEMA_REF=b638403d7637ba4b81d7f1e25c4ce1d3462b7253
+RUN pip install --no-cache-dir fastapi "uvicorn[standard]" \
+ && pip install --no-cache-dir \
+      "avefi_schema[fast] @ git+https://${AVEFI_SCHEMA_REPO}@${AVEFI_SCHEMA_REF}"
+
+# Schemapruefung und Vertrag muessen ohne Netz ladbar sein. Der Aufruf nennt
+# zugleich Paketversion und Engine, damit ein Bau mit falschem Extra auffaellt.
+RUN python -c "from avefi_validate import REPORT_CONTRACT_VERSION, get_schema_validator, schema_fingerprint; print(REPORT_CONTRACT_VERSION, schema_fingerprint()['package'], get_schema_validator().engine)"
 
 WORKDIR /app
 COPY service.py test_service.py /app/

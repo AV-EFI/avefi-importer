@@ -22,7 +22,7 @@ import {
   type ResolvedAuthorities
 } from '../../lib/authority/index'
 import { db } from '../../db'
-import { checkRecords } from '../../worker/validate'
+import { reportDocument } from '../../worker/validate'
 import { avefiSchemaVersion, fail, schemaModel, type TableSource } from './_lib'
 
 /* ------------------------------------------------------------- Vorschau */
@@ -145,7 +145,7 @@ export async function schemaCheck(source: TableSource, raw: unknown): Promise<{
   ]
   if (nodes.length === 0) return { checked: 0, valid: 0, issues: [], unavailable: null }
 
-  const result = await checkRecords(nodes, {}, 20_000)
+  const result = await reportDocument(JSON.stringify(nodes), 20_000)
   return {
     checked: result.checked,
     valid: result.valid,
