@@ -24,7 +24,7 @@ Anleitungen für die Nutzung des AVefi Importers.
 Der AVefi Importer nimmt Metadaten-Dateien entgegen (**CSV, TSV, XLSX**, dazu XML,
 EAD, MARC-XML, JSON), erkennt das Format, konvertiert die Datensätze ins
 AVefi-Schema (Werk → Manifestation → Exemplar) und prüft sie mit dem echten
-`efi-conv` in einem eigenen Dienst — nicht mit einer nachgebauten Prüfung.
+`avefi-validate` in einem eigenen Dienst — nicht mit einer nachgebauten Prüfung.
 Tabellen laufen dabei über ein **Mappingprofil**, das im Editor entsteht und
 beim nächsten Mal anhand der Kopfzeile wiedererkannt wird.
 

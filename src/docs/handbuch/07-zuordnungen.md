@@ -431,4 +431,4 @@ Profil, wird dieses aktualisiert, sonst entsteht ein neues. Stammt die Datei aus
 Tabelle nachzureichen — die Spaltennamen müssen dabei dieselben sein.
 
 Das Format ist ein Artefakt dieses Importers und **kein** Austauschformat mit dem
-Python-Konverter `efi-conv`.
+Prüfdienst `avefi-validate`.

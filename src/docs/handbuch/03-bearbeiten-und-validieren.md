@@ -84,7 +84,7 @@ in die Zuordnung und klappt die Spalte dort auf.
 Die Nummer des Prüfsatzes ist nicht die Datensatznummer der Oberfläche. Geprüft wird
 das ausgelieferte Record-Set, und darin steht je Zeile ein Werk, eine Manifestation und
 ein Exemplar. Aus Zeile 53 werden also die Prüfsätze 157 bis 159. Für den Abgleich mit
-`efi-conv check` auf der Kommandozeile ist die Nummer nützlich, zum Auffinden im
+`avefi-validate` auf der Kommandozeile ist die Nummer nützlich, zum Auffinden im
 Importer die Zeile.
 
 ## Auskunft zum betroffenen Feld
@@ -123,7 +123,7 @@ verschiedenes Gewicht haben:
 
 | Herkunft | Wer prüft | Bedeutung |
 |---|---|---|
-| **AVefi-Schema** | der Dienst `efi-conv` | Verstoß gegen das Schema des Verbunds. |
+| **AVefi-Schema** | der Dienst `efi-conv` (avefi-validate) | Verstoß gegen das Schema des Verbunds. |
 | **Satzübergreifend** | derselbe Dienst, über den ganzen Bestand | Eindeutigkeit der Kennungen, auflösbare Verweise, Exemplar je Manifestation. |
 | **Vollständigkeit** | diese Anwendung | Regeln, die über das Schema hinausgehen. |
 | **Konvertierung** | diese Anwendung | Beim Lesen und Umsetzen der Datei aufgefallen. |
@@ -149,7 +149,7 @@ tun ist. Hier stehen dieselben Fälle ausführlich.
 ### Kennung ist nicht eindeutig
 
 Zwei Sätze der Lieferung tragen dieselbe Kennung. Die Schemaprüfung lässt das nicht
-durch, und `efi-conv check` weist die Lieferung ebenfalls ab.
+durch, und `avefi-validate` weist die Lieferung ebenfalls ab.
 
 Zwei Ursachen kommen in Frage. Entweder beschreiben die Zeilen wirklich dasselbe Objekt,
 dann gehört im Zuordnungs-Editor die Werkbildung darauf eingestellt, damit sie zu einem
@@ -209,22 +209,24 @@ Häufig fehlt nur ein Konverter in der Zuordnung:
 | Sprachcode | `language` |
 | Ländercode | `country` |
 
-### efi-conv kann den Datensatz nicht laden
+### avefi-validate kann den Datensatz nicht laden
 
-**Herkunft: AVefi-Schema.** efi-conv liest eine Lieferung, bevor es irgendetwas
-prüft, als Datenmodell ein. Passt ein Datensatz nicht in dieses Modell, bricht
-`efi-conv check` an ihm ab, und die ganze Datei gilt als abgelehnt. Der Importer
-lädt deshalb jeden Datensatz genauso und meldet, woran es scheitert: eine fehlende
-Pflichtangabe, ein Wert außerhalb der erlaubten Liste, ein Feld, das es an dieser
-Stelle nicht gibt (etwa eine Anmerkung am Werk).
+**Herkunft: AVefi-Schema.** Der Prüfdienst liest eine Lieferung, bevor er
+irgendetwas prüft, als Datenmodell ein. Passt ein Datensatz nicht in dieses
+Modell, bricht die Kommandozeile an ihm ab, und die ganze Datei gilt als
+abgelehnt. Der Importer lädt deshalb jeden Datensatz genauso und meldet, woran
+es scheitert: eine fehlende Pflichtangabe, ein Wert außerhalb der erlaubten
+Liste, ein Feld, das es an dieser Stelle nicht gibt (etwa eine Anmerkung am
+Werk).
 
-Unter „Wortlaut des Prüfwerkzeugs“ steht, was efi-conv selbst gemeldet hat,
-unübersetzt. Das Schemafeld in der Meldung nennt die Stelle. Meist hilft dasselbe
-wie oben: ein Konverter, ein anderes Ziel, oder die Spalte nicht übernehmen.
+Unter „Wortlaut des Prüfwerkzeugs“ steht, was der Dienst selbst gemeldet hat,
+unübersetzt. Das Schemafeld in der Meldung nennt die Stelle. Meist hilft
+dasselbe wie oben: ein Konverter, ein anderes Ziel, oder die Spalte nicht
+übernehmen.
 
-### efi-conv check lehnt den Datensatz ab
+### avefi-validate lehnt den Datensatz ab
 
-**Herkunft: AVefi-Schema.** Über das Datenmodell hinaus wendet `efi-conv check`
+**Herkunft: AVefi-Schema.** Über das Datenmodell hinaus wendet `avefi-validate`
 einige Regeln an, und der Importer wendet dieselben an:
 
 | Regel | Was zu tun ist |
@@ -236,7 +238,8 @@ einige Regeln an, und der Importer wendet dieselben an:
 | Der Typ des Haupttitels passt nicht zur Ebene | Am Werk Haupttitel oder Archivtitel wählen, an Manifestation und Exemplar Hauptsachtitel oder Archivtitel |
 | Ein aufgegebenes Exemplar hat keine PID | Aufgegebene Exemplare (Zugangsstatus „Removed“) werden nur geliefert, wenn sie schon eine AVefi-PID haben; sonst die Zeile weglassen |
 
-Der genaue Wortlaut von efi-conv steht auch hier unter „Wortlaut des Prüfwerkzeugs“.
+Der genaue Wortlaut des Prüfdienstes steht auch hier unter „Wortlaut des
+Prüfwerkzeugs“.
 
 ### Kein Haupttitel
 

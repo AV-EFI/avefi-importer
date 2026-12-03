@@ -33,7 +33,7 @@ src/
   docker-compose.dev.yml
   vitest.config.ts
   db/schema.sql         PostgreSQL-Schema, wird beim ersten Start geladen
-  efi-conv/             Sidecar: Dockerfile + service.py
+  efi-conv/             Sidecar: Dockerfile + service.py (avefi-validate)
   i18n/locales/{de,en}/ je sechs Dateien (common, auth, imports, mapping, records, admin)
   public/               Symbole, robots.txt, Schemakopien unter public/schema/
 
@@ -72,14 +72,21 @@ src/
     worker/
       main.ts           Daemon
       queue.ts          SELECT … FOR UPDATE SKIP LOCKED
-      validate.ts       Bruecke zu efi-conv
+      validate.ts       Bruecke zum Pruefdienst (Berichtsvertrag 1.1)
       jobs/             download, detect, convert
     db/                 config.ts (Standalone), index.ts (Nitro)
     utils/session.ts
 
   shared/types/domain.ts   einzige Wahrheit fuer Backend und Oberflaeche
-  tests/                   26 Dateien, 348 Tests
+  shared/types/report.generated.ts  aus der Vertragsoberflaeche erzeugte Typen
+  tests/                   67 Dateien, 840 Tests
 ```
+
+`shared/types/report.generated.ts` wird mit
+`npm run generate:report-types` (Skript `scripts/generate-report-types.mjs`)
+aus `tests/pruefung/contract-surface.json` erzeugt. Diese Datei stammt aus
+`avefi_validate.report_surface()` des gepinnten Commits; ein Waechtertest haelt
+Typen, Code-Menge und Uebersetzungsabdeckung gegen die Oberflaeche.
 
 `shared/types/domain.ts` liegt bewusst in `shared/`, damit ein Feldname nicht an
 zwei Stellen gepflegt wird. In der PHP-Version ist genau daran der Profil-Export
@@ -106,7 +113,7 @@ Upload / URL ──▶ queued ──▶ detect ──┬─▶ Kopfzeile bekannt
 | Download | Bei Upload ueber eine Adresse holt der Worker die Datei | `queued` |
 | Detect | Basisformat, Fingerabdruck und Kopfzeilen-Hash; passendes Mappingprofil gesucht | `converting`, `awaiting_sheet_choice` oder `awaiting_format_review` |
 | Blattwahl | Jedes gewaehlte Blatt einer Arbeitsmappe wird als CSV nach `work/` herausgeloest und ein eigener Import | `converting` |
-| Convert | Datensaetze erzeugen, `avefi.v1.json` schreiben, gegen efi-conv pruefen, Bericht ablegen | `converted` oder `error` |
+| Convert | Datensaetze erzeugen, `avefi.v1.json` schreiben, die ganze Datei einmal gegen `avefi-validate` pruefen, Bericht ablegen | `converted` oder `error` |
 
 Ab `work/` unterscheidet sich ein Excel-Blatt nicht mehr von einer
 hochgeladenen CSV. Die hochgeladene Datei bleibt unangetastet in `org/`, sonst
@@ -127,8 +134,14 @@ und 2738 Datensaetzen, dessen `avefi.v1.json` null Byte gross ist. Eine leere
 Lieferdatei bei gemeldetem Erfolg ist der schlimmste denkbare Ausgang, deshalb
 wirft hier jeder fehlgeschlagene Schreibvorgang.
 
-Grosse Lieferungen laufen im Datenstrom: `AvefiWriter` schreibt mitwachsend,
-die Pruefung geht in Buendeln von 500 Datensaetzen an efi-conv.
+Grosse Lieferungen laufen im Datenstrom: `AvefiWriter` schreibt mitwachsend.
+Geprueft wird die fertige Datei danach **einmal** von `reportFile()`; der
+Pruefdienst braucht den ganzen Bestand, weil Eindeutigkeit, Verweise und die
+Streichung abhaengiger Saetze Regeln ueber die ganze Lieferung sind. Der Worker
+haelt dafuer die Quellzeile je geschriebenem Knoten (`nodeRows`) und uebersetzt
+die Labels des Berichts (`WorkVariant.w1`, `Manifestation.m1`, `item[3]`) zurueck
+in Knotennummer und Zeile. `valid` ist `max(0, checked - beanstandete Knoten)`;
+gestrichene Saetze zaehlen mit.
 
 ## Datenbank
 
@@ -216,7 +229,7 @@ erreichbar.
 |---|---|---|
 | GET | `/api/imports/:id/mapping` | Startnutzlast des Editors. |
 | POST | `/api/imports/:id/mapping/preview` | Vorschau des Entwurfs auf echten Zeilen. |
-| POST | `/api/imports/:id/mapping/schema` | Entwurf gegen das AVefi-Schema pruefen (efi-conv). |
+| POST | `/api/imports/:id/mapping/schema` | Entwurf gegen das AVefi-Schema pruefen (Pruefdienst). |
 | POST | `/api/imports/:id/mapping/candidates` | Normdaten-Kandidaten zu einem Wert. |
 | POST | `/api/imports/:id/mapping/save` | Profil speichern, auf Wunsch gleich konvertieren. |
 | POST | `/api/imports/:id/mapping/adopt` | Fremdes Profil uebernehmen — als Kopie, nicht als Verweis. |
@@ -245,7 +258,7 @@ erreichbar.
 | Methode | Pfad | Zweck |
 |---|---|---|
 | GET | `/api/records/config` | Zielkatalog und Schemawissen fuer den Editor. |
-| POST | `/api/records/validate` | Live-Pruefung eines Datensatzes bei efi-conv. |
+| POST | `/api/records/validate` | Live-Pruefung eines Datensatzes beim Pruefdienst. |
 | GET | `/api/records/authority/search` | Normdaten-Kandidaten (`kind`, `q`, `sources`). Liefert nur Vorschlaege. |
 | GET | `/api/records/authority/detail` | Einzelheiten zu einem Treffer, damit sich eine Zuordnung vor der Bestaetigung pruefen laesst. |
 
@@ -321,10 +334,24 @@ Gegenmassnahme aus dem 1. Januar den 31. Dezember des Vorjahres macht.
 
 ## Pruefung
 
-Geprueft wird nicht in dieser Anwendung, sondern im Dienst `efi-conv`: derselbe
-Validator und dieselben Zusatzregeln wie `efi-conv check`. Eine eigene
-Schemapruefung waere eine zweite Wahrheit, die sich vom Original entfernt,
-sobald sich das Schema aendert. Einzelheiten in `deployment.md`.
+Geprueft wird nicht in dieser Anwendung nachgebaut, sondern im Dienst `efi-conv`
+(auf Basis von `avefi-validate`). `check_bytes` liefert den Bericht nach
+Vertrag 1.1; `server/worker/validate.ts` uebersetzt ihn in die Sprache des
+Importers. Eine eigene Schemapruefung waere eine zweite Wahrheit, die sich vom
+Original entfernt, sobald sich das Schema aendert. Einzelheiten in
+`deployment.md`.
+
+Der Vertrag nennt Formen, nicht Bedeutung. Deshalb bleiben `source`,
+`display`, `targetField` und die Einordnung als Streichungsgrund lokal. Die
+Vertragsformen selbst (Codes, Pointer, `params`, Schweregrade) stehen in
+`tests/pruefung/contract-surface.json` und in der daraus erzeugten Datei
+`shared/types/report.generated.ts`; `tests/pruefung/berichtscodes.test.ts`
+haelt beide gegen die echten Uebersetzungen.
+
+Ein Label wie `WorkVariant` ohne Kennung kann mehrere Saetze meinen; die Bruecke
+ordnet einen Befund dann allen Traegern zu. `item[3]` ist die Knotennummer 4.
+Streichungen (`removed[]`) zaehlen als ungueltig, auch wenn sie keine eigene
+Diagnose tragen (`record.invalid`).
 
 Ist der Dienst nicht erreichbar, wird die Datei erzeugt, aber der Bericht sagt
 ausdruecklich, dass nicht geprueft wurde
