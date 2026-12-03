@@ -12,3 +12,4 @@ CLAUDE.md
 .DS_Store
 *.swp
 __pycache__/
+.venv/

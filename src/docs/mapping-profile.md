@@ -2,8 +2,8 @@
 
 Ein Mappingprofil beschreibt, wie die Spalten einer Tabelle auf das AVefi-Schema
 abgebildet werden. Es ist ein Artefakt dieses Importers und **kein
-Austauschformat mit efi-conv**: efi-conv sieht nur das fertige Ergebnis, also
-AVefi-Datensaetze, nie ein Profil.
+Austauschformat mit dem Pruefdienst**: Der Pruefdienst sieht nur das fertige
+Ergebnis, also AVefi-Datensaetze, nie ein Profil.
 
 Ein Profil enthaelt **keine Zugangsdaten und keine vollstaendigen
 Quelldatensaetze**. Es enthaelt Spaltennamen, Konverterketten, Zielangaben,
@@ -772,7 +772,7 @@ Schema ausdruecklich fuer den Fall vorsieht, dass ein Film keinen eigenen
 Titel traegt.
 
 Formal erzwungen ist diese Beschraenkung nicht; `has_primary_title` ist im
-Schema schlicht ein `Title`, und `efi-conv check` liesse auch einen
+Schema schlicht ein `Title`, und die Pruefung liesse auch einen
 Arbeitstitel durch. Der Katalog haelt sie trotzdem ein, und zwar aus einem
 praktischen Grund: Auf dem einwertigen Platz gewinnt der erste Wert, spaetere
 werden nicht uebernommen. Dreizehn Ziele auf einem Platz hiessen zwoelf

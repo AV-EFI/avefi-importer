@@ -1,4 +1,4 @@
-/* POST /api/mappings/:id/schema — Entwurf gegen das AVefi-Schema pruefen (efi-conv). */
+/* POST /api/mappings/:id/schema — Entwurf gegen das AVefi-Schema pruefen (avefi-validate). */
 import { noStore } from '../_lib'
 import { schemaCheck } from '../_run'
 import { ownProfileSource } from './_source'

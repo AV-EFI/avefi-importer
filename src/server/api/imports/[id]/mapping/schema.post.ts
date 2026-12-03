@@ -1,7 +1,7 @@
 /*
  * POST /api/imports/:id/mapping/schema — den Entwurf gegen das AVefi-Schema pruefen.
  *
- * Bewusst ein eigener Aufruf: Geprueft wird im Dienst efi-conv, und der ist zu
+ * Bewusst ein eigener Aufruf: Geprueft wird im Dienst avefi-validate, und der ist zu
  * langsam, um an jedem Tastendruck zu haengen. Der Editor fragt auf Wunsch und
  * nach dem Speichern.
  */

@@ -1,33 +1,61 @@
 /*
- * Seit dem 30.09.2026 laedt der Pruefdienst jeden Satz wie efi-conv als Modell
- * und meldet Ladefehler als `model_invalid`. Ein Werk ohne Werkart oder
- * Haupttitel meldet die eigene Pflichtfeldpruefung schon — genauer und mit
- * Loesungshinweis. Dieselbe Sache zweimal zu melden verlaengert nur die Liste.
+ * Doppelte Meldung bei fehlender Pflichtangabe.
+ *
+ * Die eigene Vollstaendigkeitspruefung meldet fehlende Werkart und fehlenden
+ * Haupttitel genauer als ein generischer Ladefehler. Seit der Pruefdienst die
+ * Saetze wie avefi-validate laedt, meldet er denselben Fall zusaetzlich als
+ * `record.unparseable`. `unterdruecktPflichtmeldung` entscheidet, wann die
+ * zweite Meldung wegbleibt: nur bei `missing` und nur bei den beiden Feldern,
+ * die die eigene Regel bereits nennt.
  */
 import { describe, expect, it } from 'vitest'
 import type { ValidationIssue } from '#shared/types/domain'
-import { doppeltePflichtmeldung } from '../../server/worker/validate'
+import { unterdruecktPflichtmeldung } from '../../server/worker/validate'
 
-const ladefehler = (field: string, kind = 'missing', record = 4): ValidationIssue => ({
-  severity: 'error',
-  code: 'model_invalid',
-  message: 'x',
-  record,
-  params: { kind, field }
-})
+function ladefehler(
+  feld: string,
+  type = 'missing',
+  index = 0
+): ValidationIssue {
+  return {
+    severity: 'error',
+    code: 'record.unparseable',
+    record: index + 1,
+    message: 'Der Datensatz entspricht nicht dem AVefi-Modell.',
+    params: { index, errors: [{ loc: [feld], type, msg: 'kaputt' }] }
+  }
+}
 
-describe('doppeltePflichtmeldung', () => {
-  const gemeldet = new Set([4])
+describe('unterdruecktPflichtmeldung', () => {
+  const gemeldet = new Set([1])
 
-  it('laesst die Werkart und den Haupttitel weg, wenn die eigene Meldung da ist', () => {
-    expect(doppeltePflichtmeldung(ladefehler('type'), gemeldet)).toBe(true)
-    expect(doppeltePflichtmeldung(ladefehler('has_primary_title'), gemeldet)).toBe(true)
+  it('unterdrueckt ein fehlendes type', () => {
+    expect(unterdruecktPflichtmeldung(ladefehler('type'), gemeldet)).toBe(true)
   })
 
-  it('behaelt alles andere', () => {
-    expect(doppeltePflichtmeldung(ladefehler('type', 'enum'), gemeldet)).toBe(false)
-    expect(doppeltePflichtmeldung(ladefehler('has_note', 'extra_forbidden'), gemeldet)).toBe(false)
-    expect(doppeltePflichtmeldung(ladefehler('type', 'missing', 5), gemeldet)).toBe(false)
-    expect(doppeltePflichtmeldung({ ...ladefehler('type'), code: 'schema' }, gemeldet)).toBe(false)
+  it('unterdrueckt einen fehlenden Haupttitel', () => {
+    expect(unterdruecktPflichtmeldung(ladefehler('has_primary_title'), gemeldet)).toBe(true)
+  })
+
+  it('behaelt ein falsches enum', () => {
+    expect(unterdruecktPflichtmeldung(ladefehler('type', 'enum'), gemeldet)).toBe(false)
+  })
+
+  it('behaelt ein unerwartetes Feld', () => {
+    expect(unterdruecktPflichtmeldung(ladefehler('has_note', 'extra_forbidden'), gemeldet)).toBe(false)
+  })
+
+  it('unterdrueckt nur, wenn die eigene Regel den Satz schon gemeldet hat', () => {
+    expect(unterdruecktPflichtmeldung(ladefehler('type', 'missing', 4), gemeldet)).toBe(false)
+  })
+
+  it('ruehrt andere Codes nicht an', () => {
+    expect(unterdruecktPflichtmeldung({ ...ladefehler('type'), code: 'schema.violation' }, gemeldet)).toBe(false)
+  })
+
+  it('behaelt einen Ladefehler ohne Fehlerliste', () => {
+    expect(unterdruecktPflichtmeldung({
+      severity: 'error', code: 'record.unparseable', record: 1, message: 'x', params: {}
+    }, gemeldet)).toBe(false)
   })
 })

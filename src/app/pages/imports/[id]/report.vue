@@ -185,6 +185,18 @@ function percent(entry: { filled: number; total: number }): number {
               <span>{{ t('imports.report.meta.schemaVersion') }}</span>
               <span class="fval mono small">{{ report.schemaVersion ?? t('imports.report.meta.unknown') }}</span>
             </div>
+            <div v-if="report.validatorPackage" class="frow" style="grid-template-columns:200px 1fr;padding:7px 0">
+              <span>{{ t('imports.report.meta.validatorPackage') }}</span>
+              <span class="fval mono small">{{ report.validatorPackage }}</span>
+            </div>
+            <div v-if="report.reportContract" class="frow" style="grid-template-columns:200px 1fr;padding:7px 0">
+              <span>{{ t('imports.report.meta.reportContract') }}</span>
+              <span class="fval mono small">{{ report.reportContract }}</span>
+            </div>
+            <div v-if="report.schemaSha256" class="frow" style="grid-template-columns:200px 1fr;padding:7px 0">
+              <span>{{ t('imports.report.meta.schemaSha256') }}</span>
+              <span class="fval mono small" :title="report.schemaSha256">{{ report.schemaSha256 }}</span>
+            </div>
             <div v-if="report.efiConvVersion" class="frow" style="grid-template-columns:200px 1fr;padding:7px 0">
               <span>{{ t('imports.report.meta.efiConvVersion') }}</span>
               <span class="fval mono small">{{ report.efiConvVersion }}</span>

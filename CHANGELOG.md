@@ -30,6 +30,68 @@ GitHub weiter.
 
 ---
 
+## 2026-12-03 — Prüfdienst auf den Berichtsvertrag 1.1 umgestellt (aus eigenem Antrieb)
+
+Der bisherige Prüfdienst `efi-conv` hat die Prüfung selbst nachgebaut: Er lud
+die Sätze als Pydantic-Modell, wandte `rule_*`-Regeln an und verglich
+Kennungen und Verweise in eigener Regie. Das war eine zweite Wahrheit neben
+`efi-conv check`. Jetzt ruft der Dienst `check_bytes` aus `avefi_validate` auf
+und gibt den Bericht des Pakets weiter. Der Importer liest ihn nach Vertrag 1.1
+(`POST /report`), statt eigene Codes zu erzeugen.
+
+**Was daraus wurde:**
+
+- **Gepinnte Herkunft.** `avefi_schema[fast]` steht in `pyproject.toml` als
+  bewegliche Git-Abhängigkeit ohne Ref. `uv.lock` hält den Commit
+  `b638403d7637ba4b81d7f1e25c4ce1d3462b7253` (Fassung 0.7.0) und alle übrigen
+  Pakete fest. Das Extra `fast` zieht `jsonschema-rs` 0.64.1 mit herein; der
+  Importer pinnt es nicht selbst. Das Abbild baut auf `python:3.15-slim`; die
+  Bauargumente `AVEFI_SCHEMA_REPO`/`AVEFI_SCHEMA_REF` entfallen.
+- **Eine ganze Lieferung, ein Aufruf.** `convert.ts` schreibt `avefi.v1.json`
+  weiter im Datenstrom, prüft die fertige Datei danach aber **einmal** über
+  `reportFile()`. Die Bündelung zu 500 Sätzen und der getrennte `/crossref`-Lauf
+  entfallen: Eindeutigkeit, Verweise, Zyklen und die Streichung abhängiger Sätze
+  sind Regeln über den gesamten Bestand. Eine bündelweise Prüfung war dort nicht
+  strenger, sondern falsch.
+- **Labels statt Knotennummern.** Der Vertrag identifiziert Sätze über
+  `WorkVariant.w1`, `Manifestation.m1` oder `item[3]`. `validate.ts` übersetzt
+  sie zurück in Knotennummer und Quellzeile; ein Label ohne Kennung kann mehrere
+  Träger haben und wird allen zugeordnet. `valid` ist
+  `max(0, checked - beanstandete Knoten)`, Streichungen zählen mit.
+- **Berichtskennzeichen.** Neu im Bericht: `validatorPackage`,
+  `reportContract` und `schemaSha256`. `imports.report_json` ist JSONB; eine
+  Migration war nicht nötig.
+- **Präsentation neben dem Vertrag.** `schema.violation` trägt im Vertrag nur
+  `keyword` und `expected`. Feld, Wert, Grenze und fehlende Angabe liest der
+  Dienst aus dem Dokument und legt sie als `display` daneben; `params` bleibt
+  vertragstreu. `useMeldungstext` zieht `display` nach den `params` heran und
+  faltet Listen zu Aufzählungen.
+- **Vertrag als Wächter.** `tests/pruefung/contract-surface.json` stammt aus
+  `avefi_validate.report_surface()`; daraus entstehen
+  `shared/types/report.generated.ts` und die Prüfungen in
+  `tests/pruefung/berichtscodes.test.ts` (Code-Menge, Parameter, Pointer,
+  Schweregrade, Übersetzungsabdeckung). `tests/pruefung/vertrag.test.ts` prüft
+  die Brücke ohne Python.
+- **Neuer Name.** Verzeichnis, Compose-Dienst, Container und `VALIDATE_URL`
+  heißen jetzt `validate`. Die Prüfung kommt weiterhin aus `avefi_validate`.
+- **Alte Berichte bleiben lesbar.** Die bisherigen Codes (`model_invalid`,
+  `rule_*`, `identifier_not_unique`, `schema`) behalten ihre Sätze. Ein
+  **Neu konvertieren** erzeugt einen Bericht nach dem neuen Vertrag; gelöscht
+  wird nichts.
+
+Die Umstellung erfolgt **nach dem Werkvertrag**. Die Abnahmedokumentation vom
+13.11.2026 beschreibt weiterhin den Stand zum Abnahmetermin und wird nicht
+nachträglich geändert.
+
+Nachweis: `npm test` meldet 840 Tests in 67 Dateien grün, `npm run typecheck`
+läuft ohne Befund durch. Der Dienst hat 24 eigene Tests in
+`src/validate/test_service.py`. Doku: `README.md`,
+`src/docs/deployment.md`, `src/docs/architecture.md`,
+`src/docs/handbuch/03-bearbeiten-und-validieren.md`,
+`src/docs/frontend-pruefen.md`, `src/.env.example`.
+
+---
+
 ## 2026-11-20 — Luca Wollny: zweistellige Jahre im Quellformat (#54)
 
 Gemeldet in #54: Mit dem Quellformat `d.m.y` wurde `05.04.45` ohne Hinweis zu

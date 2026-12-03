@@ -188,7 +188,7 @@ function entry(
  * darf, sagt die Schemabeschreibung: PreferredTitle am Werk, TitleProper an
  * Manifestation und Exemplar, und wo keiner von beiden vorliegt, stattdessen
  * SuppliedDevisedTitle. Formal erzwungen ist das nicht — has_primary_title ist
- * schlicht ein Title, und efi-conv check liesse auch einen Arbeitstitel durch.
+ * schlicht ein Title, und avefi-validate check liesse auch einen Arbeitstitel durch.
  * Der Katalog haelt sich trotzdem daran, und zwar aus einem praktischen Grund:
  * Beim Bauen gewinnt der erste Titel, spaetere ueberschreiben nicht. Dreizehn
  * Ziele auf einem einwertigen Platz hiesse, dass zwoelf davon je nach

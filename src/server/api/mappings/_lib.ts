@@ -93,7 +93,7 @@ const VERSION_TTL_MS = 10 * 60 * 1000
  * Profil und in den Export, damit spaeter nachvollziehbar bleibt, welche
  * Wertelisten galten.
  *
- * Das lokale Schemadokument fuehrt kein version-Feld; efi-conv nennt in seiner
+ * Das lokale Schemadokument fuehrt kein version-Feld; avefi-validate nennt in seiner
  * Gesundheitsauskunft die Pruefsumme der benutzten Version. Die ist als
  * Kennung brauchbar und wird bevorzugt. Faellt der Dienst aus, bleibt null —
  * ein erfundener Wert waere schlimmer als keiner.

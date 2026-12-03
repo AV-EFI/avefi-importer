@@ -25,7 +25,7 @@ function wandle(v: string, from = ''): { wert: string; meldungen: MappingMessage
 describe('Muster aus dem Schema', () => {
   it('stimmt mit ISODate in der Schemadatei ueberein', () => {
     // Aendert sich das Schema, soll dieser Test es sagen, statt dass Konverter
-    // und Pruefung still eine andere Regel anwenden als efi-conv.
+    // und Pruefung still eine andere Regel anwenden als avefi-validate.
     const schema = JSON.parse(readFileSync('public/schema/avefi/model.schema.json', 'utf8')) as unknown
     const muster = new Set<string>()
     const sammle = (knoten: unknown): void => {

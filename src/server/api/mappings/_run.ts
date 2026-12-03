@@ -22,7 +22,7 @@ import {
   type ResolvedAuthorities
 } from '../../lib/authority/index'
 import { db } from '../../db'
-import { checkRecords } from '../../worker/validate'
+import { reportDocument } from '../../worker/validate'
 import { avefiSchemaVersion, fail, schemaModel, type TableSource } from './_lib'
 
 /* ------------------------------------------------------------- Vorschau */
@@ -116,7 +116,7 @@ export async function previewFor(source: TableSource, raw: unknown): Promise<Pre
 /**
  * Prueft einen aus dem Entwurf erzeugten Datensatz gegen das AVefi-Schema.
  *
- * Geprueft wird im Dienst efi-conv — derselbe Validator, der spaeter die
+ * Geprueft wird im Dienst avefi-validate — derselbe Validator, der spaeter die
  * Lieferung prueft. Eine eigene Pruefung hier waere eine zweite Wahrheit.
  * Bewusst ein eigener Aufruf und nicht Teil der Vorschau: Der Dienst ist zu
  * langsam fuer jeden Tastendruck.
@@ -145,7 +145,7 @@ export async function schemaCheck(source: TableSource, raw: unknown): Promise<{
   ]
   if (nodes.length === 0) return { checked: 0, valid: 0, issues: [], unavailable: null }
 
-  const result = await checkRecords(nodes, {}, 20_000)
+  const result = await reportDocument(JSON.stringify(nodes), 20_000)
   return {
     checked: result.checked,
     valid: result.valid,

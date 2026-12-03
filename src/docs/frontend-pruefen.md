@@ -7,7 +7,7 @@ sollte; sie ist so geschrieben, dass jemand ohne Vorkenntnis sie abarbeiten
 kann.
 
 Vorbereitung: Dienste laufen (`docker compose -f docker-compose.dev.yml ps`,
-alle `Up`, `db` und `efi-conv` `healthy`), ein Konto besteht (siehe
+alle `Up`, `db` und `validate` `healthy`), ein Konto besteht (siehe
 `deployment.md`), eine CSV mit Kopfzeile und einigen Zeilen liegt bereit.
 
 ## 1. Anmeldung
@@ -114,37 +114,38 @@ Das ist der Teil mit den meisten beweglichen Stellen; hier lohnt Sorgfalt.
 5. `avefi.v1.json` herunterladen. Erwartung: eine Datei groesser als null Byte,
    deren Datensatzzahl zur Anzeige passt.
 
-## 7. Pruefung gegen efi-conv
+## 7. Pruefung gegen avefi-validate
 
-Der Nachweis, dass wirklich `efi-conv` prueft und nichts nachgebaut ist:
+Der Nachweis, dass wirklich `avefi-validate` prueft und nichts nachgebaut ist:
 
 ```bash
 # Welches Schema ist im Sidecar eingefroren?
-docker compose -f docker-compose.dev.yml exec efi-conv \
+docker compose -f docker-compose.dev.yml exec validate \
   python -c "import urllib.request,json;print(json.load(urllib.request.urlopen('http://127.0.0.1:8000/health')))"
 ```
 
-Erwartung: Quelle, Datei, Version und eine Pruefsumme des Schemas. Dieselbe
-Angabe steht im Pruefbericht jedes Imports.
+Erwartung: `reportContract`, Schema-Fingerabdruck und Engine. Dieselben
+Angaben stehen im Pruefbericht jedes Imports.
 
 Die echte Kommandozeile auf einem erzeugten Ergebnis:
 
 ```bash
 docker compose -f docker-compose.dev.yml exec -T web node -e "
 const fs=require('fs');
-const nodes=JSON.parse(fs.readFileSync(process.argv[1],'utf8'));
-fetch('http://efi-conv:8000/check-cli',{method:'POST',headers:{'content-type':'application/json'},
-  body:JSON.stringify({records:nodes})}).then(r=>r.json()).then(j=>{
+const raw=fs.readFileSync(process.argv[1],'utf8');
+fetch('http://validate:8000/check-cli',{method:'POST',headers:{'content-type':'application/json'},
+  body:raw}).then(r=>r.json()).then(j=>{
   console.log('Rueckgabewert', j.exitCode); console.log(j.stderr);});
 " /mnt/files/<import-uuid>/avefi.v1.json
 ```
 
 Erwartung bei einer sauberen Datei: Rueckgabewert 0 und
-`All N records passed the checks successfully`.
+`all N records passed the checks successfully`.
 
-Beide Wege sollten zum selben Urteil kommen. `/check` sammelt alle Befunde,
-`/check-cli` bricht nach der Art der Kommandozeile ab; wo `/check-cli` mehr
-meldet, sind es in aller Regel Folgefehler eines Befundes, den `/check` schon
+Beide Wege sollten zum selben Urteil kommen. `/report` prueft die ganze
+Lieferung in einem Aufruf und liefert den Bericht nach Vertrag 1.1;
+`/check-cli` bricht nach der Art der Kommandozeile ab. Wo `/check-cli` mehr
+meldet, sind es in aller Regel Folgefehler eines Befundes, den `/report` schon
 genannt hat (siehe „Doppelte Signaturen" in der README).
 
 ## 8. Formatpruefung

@@ -29,7 +29,34 @@ import { BRAUCHT_BAUSTEINE } from '#shared/meldungscodes'
 import type { MappingCheck } from '~/components/mapping/types'
 import type { DiagnosticEntry } from '~/components/imports/types'
 
-type Bausteine = Record<string, string | number>
+type Bausteine = Record<string, unknown>
+
+/**
+ * Listen fuer den Satzbau zusammenfassen.
+ *
+ * Der Berichtsvertrag fuehrt `members`, `referrers`, `expected` und `errors`
+ * als Listen. In einer Vorlage soll daraus eine lesbare Aufzaehlung werden,
+ * kein `[object Object]`. Objekte bleiben unangetastet; sie kommen in keinem
+ * Satz als Platzhalter vor.
+ */
+function flach(wert: unknown): unknown {
+  if (Array.isArray(wert)) {
+    return wert.map((teil) => (typeof teil === 'object' && teil !== null
+      ? JSON.stringify(teil)
+      : String(teil))).join(', ')
+  }
+  if (wert === null) return ''
+  return wert
+}
+
+function bausteine(...quellen: Array<Record<string, unknown> | undefined>): Bausteine {
+  const out: Bausteine = {}
+  for (const quelle of quellen) {
+    if (quelle === undefined) continue
+    for (const [key, value] of Object.entries(quelle)) out[key] = flach(value)
+  }
+  return out
+}
 
 /** Punkt und Bindestrich sind in Codes zulaessig, in i18n-Schluesseln nicht. */
 export function codeSchluessel(code: string): string {
@@ -103,11 +130,18 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
   function befund(issue: ValidationIssue): string {
     const code = issue.code ?? ''
     if (issue.params === undefined && BRAUCHT_BAUSTEINE.has(code)) return issue.message
-    const p: Bausteine = {
-      column: issue.sourceField ?? '',
-      value: issue.value ?? '',
-      ...(issue.params ?? {})
-    }
+    const p: Bausteine = bausteine(
+      {
+        column: issue.sourceField ?? '',
+        value: issue.value ?? ''
+      },
+      issue.params,
+      // Die Praesentationsangaben des Dienstes fuellen, was der Vertrag
+      // absichtlich offenlaesst (`kind`, `field`, `missing`, `value`). Sie
+      // stehen hinter `params`, damit der Vertrag Vorrang behaelt, falls
+      // beide denselben Schluessel nennen.
+      issue.display
+    )
     // Betrifft den ganzen Datensatz: eigener Satz (`…__record`), sonst bleibt
     // der Akkusativ als Rueckfall fuer Saetze, in die er passt.
     const ganzerSatz = p['field'] === ''

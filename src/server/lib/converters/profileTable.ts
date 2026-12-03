@@ -199,7 +199,7 @@ export class ProfileTableConverter implements Converter {
    * Zwei Exemplare mit derselben Kennung — beanstanden, nicht heimlich heilen.
    *
    * In der Paderborner Testdatei tragen die Zeilen 61/62 und 65/66 dieselbe
-   * Signatur, und die Signatur ist auf die Exemplarkennung gemappt. efi-conv
+   * Signatur, und die Signatur ist auf die Exemplarkennung gemappt. avefi-validate
    * lehnt das Ergebnis ab; die Anwendung meldete bisher nichts. Die Kennung
    * still eindeutig zu machen waere schlimmer: Dann traegt der Export eine
    * Angabe, die in keinem Quellsystem steht, und der eigentliche Datenfehler

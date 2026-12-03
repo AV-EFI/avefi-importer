@@ -6,8 +6,8 @@ uebersetzen: Spalten zuordnen, Ergebnis ansehen, gegen das Schema pruefen,
 
 Die Zuordnung entsteht in einem Editor und wird als **Mappingprofil**
 gespeichert. Beim naechsten Mal erkennt der Importer dieselbe Kopfzeile wieder
-und schlaegt das Profil vor. Geprueft wird mit dem echten `efi-conv` in einem
-eigenen Container, nicht mit einer nachgebauten Pruefung.
+und schlaegt das Profil vor. Geprueft wird mit dem echten `avefi-validate` in
+einem eigenen Container, nicht mit einer nachgebauten Pruefung.
 
 Diese Version loest die PHP-Version ab; deren letzter Stand liegt im Tag
 `php-final`. Stack: Nuxt 4.6, Vue 3.5, TypeScript, Nitro,
@@ -29,8 +29,8 @@ PostgreSQL 16, Docker.
 
 ## Schnellstart
 
-Voraussetzung: Docker mit Compose-Plugin. Ohne Docker: Node ab 22.19.0
-(`package.json`, Feld `engines`) und PostgreSQL 16.
+Voraussetzung: Docker mit Compose-Plugin. Ohne Docker: Node ab 22.22.3
+(oder 24.15+; `package.json`, Feld `engines`) und PostgreSQL 16.
 
 ```bash
 cd src
@@ -40,9 +40,9 @@ docker compose -f docker-compose.dev.yml ps
 ```
 
 Fuenf Container: `web` (Nuxt, Port 3000), `worker` (Hintergrundprozess),
-`efi-conv` (Validierungsdienst), `db` (PostgreSQL 16), `adminer`
-(`127.0.0.1:8081`). Der erste Aufbau dauert einige Minuten, im Wesentlichen
-wegen des efi-conv-Images.
+`validate` (Pruefdienst auf Basis von `avefi-validate`), `db` (PostgreSQL 16),
+`adminer` (`127.0.0.1:8081`). Der erste Aufbau dauert einige Minuten, im
+Wesentlichen wegen des Pruefdienst-Images.
 
 `db/schema.sql` wird beim ersten Start automatisch geladen. Ein Anmeldekonto
 legt es nicht an; das erste Konto kommt aus `npm run seed`:
@@ -70,7 +70,8 @@ docker run --rm avefi-importer:dev npm test
 Ohne Docker dieselbe Reihenfolge wie in der CI:
 `npm ci --ignore-scripts && npm rebuild esbuild && npx nuxt prepare && npm test`.
 
-Stand: **718 Tests in 62 Dateien, alle erfolgreich.** Keine Datenbank noetig.
+Stand: **840 Tests in 67 Dateien, alle erfolgreich.** Keine Datenbank noetig.
+Der Pruefdienst hat eigene Tests in `src/validate/test_service.py` (24 Tests).
 
 ### Auslieferungsbau
 
@@ -101,28 +102,29 @@ Die hochgeladene Datei bleibt unveraendert in `<FILES_PATH>/<uuid>/org/` liegen,
 damit sich hinterher belegen laesst, was geliefert wurde. Abgeleitetes steht in
 `work/`, das Ergebnis in `avefi.v1.json`.
 
-## Pruefung mit efi-conv
+## Pruefung mit avefi-validate
 
-Der Vertrag verlangt Pruefung „mit `efi-conv check` oder unter direkter Nutzung
-derselben Validierungslogik". Der Container `efi-conv` installiert das echte
-Paket per pip aus dem Git-Repository und laedt denselben Schema-Validator, den
-`efi-conv check` benutzt. Ueber die Bauargumente `EFI_CONV_REPO` und
-`EFI_CONV_REF` laesst sich auf den Stand aus Leistungspaket A oder auf einen
-festen Commit zeigen.
+Der Vertrag verlangt Pruefung mit `avefi-validate` oder unter direkter Nutzung
+derselben Validierungslogik. Der Container `validate` installiert seine
+Abhaengigkeiten mit uv aus `src/validate/pyproject.toml` und `uv.lock` und ruft
+`check_bytes` aus `avefi_validate` auf. Der Bericht ist der Vertrag selbst
+(Fassung 1.1); der Importer baut keine zweite Wahrheit nach. Verzeichnis,
+Compose-Dienst und Container heißen `validate`; die Prüfung selbst kommt aus
+`avefi_validate`.
 
-Das Schema wird beim Bauen einmal geholt und im Image eingefroren. Sonst laedt
-efi-conv es zur Laufzeit vom main-Branch, und keine Konvertierung waere
-reproduzierbar.
+Das Schema wird beim Bauen einmal geholt und im Image eingefroren. Sonst waere
+keine Konvertierung reproduzierbar.
 
-Zwei Endpunkte:
+Endpunkte:
 
-* `POST /check` sammelt **alle** Befunde. `efi-conv check` bricht beim ersten
-  Schemafehler ab; ein Importer muss alle Fehler auf einmal zeigen koennen,
-  deshalb laeuft die Pruefung ueber `iter_errors`. Die satzuebergreifenden
-  Regeln — Eindeutigkeit der Kennungen, aufloesbare Verweise, Knoten ohne
-  Exemplar — sind dieselben wie in der Kommandozeile.
-* `POST /check-cli` fuehrt `efi-conv check` unveraendert aus. Fuer den
+* `POST /report` prueft die **ganze Lieferung** in einem Aufruf und liefert den
+  Bericht nach Vertrag 1.1. Die Pruefung laeuft ueber alle Saetze, weil
+  Eindeutigkeit, Verweise, Zyklen und die Streichung abhaengiger Saetze Regeln
+  ueber den ganzen Bestand sind.
+* `POST /check-cli` fuehrt das echte `avefi-validate --format json` aus. Fuer den
   Abnahmenachweis.
+* `GET /health` nennt `reportContract`, Schema-Fingerabdruck und Engine. Dieselben
+  Angaben stehen im Pruefbericht jedes Imports.
 
 Ist der Dienst nicht erreichbar, wird die Datei erzeugt, der Bericht sagt aber
 ausdruecklich, dass nicht geprueft wurde. Ein „validiert", das niemand geprueft
@@ -153,34 +155,34 @@ gewuenschte Blatt als CSV ablegen.
 Die Testdatei aus Paderborn (77 Datenzeilen) enthaelt zwei Signaturen doppelt:
 `3000040K` in den Dateizeilen 61 und 62, `3000043K` in den Dateizeilen 65 und 66.
 Weil die Signatur auf `item.identifier.local` gemappt ist, entstehen zwei
-Exemplare mit derselben Kennung, und `efi-conv check` lehnt die Datei ab.
+Exemplare mit derselben Kennung, und `avefi-validate` lehnt die Datei ab.
 
 Die Zeilennummern gehen auseinander, je nachdem, womit man zaehlt: Ein
-Texteditor zeigt die Zeilen 61/62 und 65/66, die Meldungen von efi-conv sprechen
-von den Datensaetzen 54 und 57. Beides stimmt. Ein frueherer Datensatz enthaelt
-eine Inhaltsangabe mit Zeilenumbruechen in einem Feld in Anfuehrungszeichen und
-belegt dadurch mehrere Dateizeilen. Wer die Datei korrigiert, sucht besser nach
-der Signatur als nach der Zeilennummer.
+Texteditor zeigt die Zeilen 61/62 und 65/66, die Meldungen des Pruefwerkzeugs
+sprechen von den Datensaetzen 54 und 57. Beides stimmt. Ein frueherer Datensatz
+enthaelt eine Inhaltsangabe mit Zeilenumbruechen in einem Feld in
+Anfuehrungszeichen und belegt dadurch mehrere Dateizeilen. Wer die Datei
+korrigiert, sucht besser nach der Signatur als nach der Zeilennummer.
 
 Nachgestellt am erzeugten `avefi.v1.json` (231 Knoten: 77 Werke, 77 Manifestationen,
 77 Exemplare):
 
 ```
-POST /check      2 doppelte Kennungen, gemeldet an 4 Datensaetzen
+POST /report     2 doppelte Kennungen, gemeldet an 4 Datensaetzen
 POST /check-cli  Rueckgabewert 1
-                 ERROR Identifier is not unique: avefi:LocalResource.3000040K
-                 ERROR Identifier is not unique: avefi:LocalResource.3000043K
-                 ERROR No items associated with avefi:Manifestation r54_manifestation
-                 ERROR No items associated with avefi:WorkVariant r54_work
-                 ERROR No items associated with avefi:Manifestation r57_manifestation
-                 ERROR No items associated with avefi:WorkVariant r57_work
-                 ERROR Found 6 invalid records (no action taken)
+                 avefi.v1.json at /has_identifier: identifier is not unique: avefi:LocalResource.3000040K
+                 avefi.v1.json at /has_identifier: identifier is not unique: avefi:LocalResource.3000043K
+                 avefi.v1.json: no items associated with avefi:Manifestation r54_manifestation
+                 avefi.v1.json: no items associated with avefi:WorkVariant r54_work
+                 avefi.v1.json: no items associated with avefi:Manifestation r57_manifestation
+                 avefi.v1.json: no items associated with avefi:WorkVariant r57_work
+                 avefi.v1.json: found 6 invalid records (0 dependant records would also be removed; no action taken)
 ```
 
-Die vier `No items associated`-Meldungen sind Folgefehler: Werden die beiden
+Die vier `no items associated`-Meldungen sind Folgefehler: Werden die beiden
 Signaturen eindeutig gemacht, meldet dieselbe Kommandozeile
-`All 231 records passed the checks successfully` mit Rueckgabewert 0.
-`POST /check` nennt also die Ursache, `POST /check-cli` zusaetzlich deren
+`all 231 records passed the checks successfully` mit Rueckgabewert 0.
+`POST /report` nennt also die Ursache, `POST /check-cli` zusaetzlich deren
 Auswirkung.
 
 Das war in der PHP-Version genauso. Neu ist, dass der Importer es **meldet**,
@@ -193,10 +195,11 @@ statt „validiert" zu behaupten. Zwei Auswege:
   Zusammenfassung (`grouping`) so einstellen, dass die beiden Zeilen zu einem
   Werk zusammenfallen.
 
-Hinweis zum Stand auf dem Testserver: Die satzuebergreifenden Regeln sind erst
-nach den dortigen Konvertierungslaeufen in den Dienst gekommen. Die gespeicherten
-Berichte dieser Importe zeigen deshalb noch „0 mit Befund". Ein
-`POST /api/imports/:id/reconvert` bringt sie auf den aktuellen Stand.
+Hinweis zu bereits gespeicherten Berichten: Sie stammen aus der Zeit vor dem
+Berichtsvertrag 1.1 und tragen noch die alten Codes (`model_invalid`,
+`rule_*`, `identifier_not_unique`). Die Oberflaeche zeigt sie weiterhin an.
+Ein `POST /api/imports/:id/reconvert` erzeugt einen Bericht nach dem neuen
+Vertrag.
 
 ### Der Testserver laeuft im Entwicklungsmodus
 
@@ -257,7 +260,7 @@ Wer einen anderen vorgelagerten Server einsetzt, prueft das nach.
 ## Was ueber den Auftragsumfang hinausgeht
 
 Vertraglich geschuldet sind Upload von CSV und XLSX, Zuordnung der Spalten auf
-das AVefi-Schema, Konvertierung, Pruefung mit efi-conv und Ausgabe. Folgendes
+das AVefi-Schema, Konvertierung, Pruefung mit avefi-validate und Ausgabe. Folgendes
 ist zusaetzlich vorhanden und **nicht** Teil des Liefergegenstands. Es ist hier
 aufgefuehrt, damit bei der Abnahme kein Missverstaendnis entsteht — weder darf
 es als geschuldete Leistung geprueft werden, noch soll sein Fehlen anderswo
@@ -291,7 +294,7 @@ src/docs/handbuch/       Handreichung fuer Anwenderinnen (Stand PHP-Version, s. 
 ```
 
 `src/docs/handbuch/` beschreibt noch die PHP-Version: Es nennt drei Container statt
-fuenf, kennt weder den Worker noch den efi-conv-Dienst, nennt XLSX nicht unter
+fuenf, kennt weder den Worker noch den validate-Dienst, nennt XLSX nicht unter
 den Formaten und fuehrt eine PID-Registrierung auf, die es nicht gibt. Kapitel 1
 (Installation) ist neu gefasst und verweist auf `src/docs/deployment.md`. Fuer
 Betrieb und Technik gelten die Dateien unter `src/docs/`;

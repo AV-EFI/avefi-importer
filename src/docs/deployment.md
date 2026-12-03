@@ -48,12 +48,12 @@ Vorgabewerten. Deshalb steht es jetzt zusaetzlich im Programm.
 
 ## Voraussetzungen
 
-* Docker mit Compose-Plugin. Ohne Docker: Node ab 22.19.0 (`package.json`,
-  Feld `engines`; die Images benutzen Node 24) und PostgreSQL 16.
-* Ausgehende HTTPS-Verbindungen beim **Bauen** des efi-conv-Sidecars: das
-  echte `efi-conv` wird per pip aus dem Git-Repository geholt; das AVefi-Schema
-  kommt als Paketdaten von `avefi-schema` mit ins Image. Im laufenden Betrieb
-  braucht der Dienst kein Netz mehr.
+* Docker mit Compose-Plugin. Ohne Docker: Node ab 22.22.3 oder 24.15+
+  (`package.json`, Feld `engines`; die Images benutzen Node 24) und
+  PostgreSQL 16.
+* Ausgehende HTTPS-Verbindungen beim **Bauen** des Pruefdienst-Sidecars: uv
+  holt die Pakete aus `uv.lock`, darunter `avefi_schema[fast]` aus dem
+  Git-Repository. Im laufenden Betrieb braucht der Dienst kein Netz mehr.
 * Ausgehende HTTPS-Verbindungen zur Laufzeit nur, wenn `AUTHORITY_ENABLED`
   eingeschaltet wird. Standard ist aus.
 
@@ -65,7 +65,7 @@ Vorgabewerten. Deshalb steht es jetzt zusaetzlich im Programm.
 |---|---|---|
 | `web` | aus `Dockerfile`, Stufe `base` | Nuxt/Nitro, Oberflaeche und `/api`. Hoert auf Port 3000. |
 | `worker` | aus `Dockerfile`, Stufe `base` | Hintergrundprozess, arbeitet die Tabelle `worker_jobs` ab. |
-| `efi-conv` | aus `efi-conv/Dockerfile` | Validierungsdienst mit dem echten `efi-conv`. Hoert auf Port 8000, nur im internen Netz. |
+| `validate` | aus `validate/Dockerfile` | Validierungsdienst auf Basis von `avefi-validate` mit Berichtsvertrag 1.1. Hoert auf Port 8000, nur im internen Netz. |
 | `db` | `postgres:16` | Datenbank. Laedt beim ersten Start `db/schema.sql`. |
 | `adminer` | `adminer` | Datenbankoberflaeche, nur auf `127.0.0.1:8081` gebunden. |
 
@@ -126,67 +126,72 @@ Eine Warteschlange in der Datenbank statt Redis oder eines Nachrichtendienstes:
 `SELECT … FOR UPDATE SKIP LOCKED` reicht fuer diese Last und spart einen
 weiteren Dienst, der betrieben und gesichert werden muss.
 
-### efi-conv als Sidecar
+### Der Pruefdienst als Sidecar
 
-Der Vertrag verlangt Pruefung „mit `efi-conv check` oder unter direkter Nutzung
-derselben Validierungslogik". Genau das passiert hier: `efi-conv/Dockerfile`
-installiert das echte Paket per pip aus dem Git-Repository, `efi-conv/service.py`
-laedt mit `get_schema_validator()` denselben Validator, den `efi-conv check`
-benutzt. Nichts davon ist nachgebaut.
+Der Vertrag verlangt Pruefung mit `avefi-validate` oder unter direkter Nutzung
+derselben Validierungslogik. Genau das passiert hier: `validate/Dockerfile`
+installiert die Abhaengigkeiten mit uv aus `validate/pyproject.toml` und
+`validate/uv.lock`; `validate/service.py` ruft `check_bytes` aus
+`avefi_validate` auf. Der Bericht ist der Vertrag selbst; der Dienst baut keine
+zweite Wahrheit nach. Verzeichnis, Compose-Dienst und Container heißen
+`validate`; die Prüfung selbst kommt aus `avefi_validate`.
 
-Zwei Bauargumente steuern, welcher Stand installiert wird:
+Der beim Locken aufgeloeste Stand steckt im Abbild und aendert sich im Betrieb
+nicht. `GET /health` nennt Vertragsversion, Schema-Fingerabdruck und Engine;
+dieselben Angaben wandern in den Pruefbericht jedes Imports.
 
-```bash
-docker compose -f docker-compose.dev.yml build \
-  --build-arg EFI_CONV_REPO=github.com/AV-EFI/efi-conv.git \
-  --build-arg EFI_CONV_REF=main \
-  efi-conv
-```
+Endpunkte:
 
-Damit laesst sich auf den Stand aus Leistungspaket A oder auf einen festen
-Commit zeigen, sodass Konverter und Importer dieselbe Pruefung benutzen.
+* `POST /report` prueft die **ganze Lieferung** in einem Aufruf und gibt den
+  Bericht nach Vertrag 1.1 zurueck. Die Pruefung laeuft ueber alle Saetze, weil
+  Eindeutigkeit, Verweise, Zyklen und die Streichung abhaengiger Saetze Regeln
+  ueber den ganzen Bestand sind. Ein frueherer buendelweiser Aufruf war dort nicht
+  strenger, sondern falsch.
+* `POST /check-cli` fuehrt das echte `avefi-validate --format json` auf einer
+  temporaeren Datei aus und gibt Rueckgabewert, Standardausgabe und
+  Fehlerausgabe zurueck. Der Endpunkt ist fuer den Abnahmenachweis da.
+* `GET /health` meldet `{ ok, reportContract, schema, engine }`.
 
-Das AVefi-Schema kommt seit `efi-conv` 2b1eb48 als Paketdaten mit
-`avefi-schema` ins Image; es wird nicht mehr beim Bauen in einen Benutzer-Cache
-geladen. Der beim Bauen aufgeloeste Stand steckt im Abbild und aendert sich im
-Betrieb nicht; ein Neubau kann jedoch einen neueren Stand ziehen, solange
-`avefi-schema` nicht auf einen Commit festgelegt ist. Welches Schema geladen
-wurde, sagt `GET /health`; die Angabe wandert in den Pruefbericht jedes Imports.
+Jeder Befund traegt Code, Schweregrad, Label des Datensatzes, optional Pointer
+und `params`. Der Dienst ergaenzt bei `schema.violation` ein Feld `display` mit
+den Angaben, die fuer den deutschen oder englischen Satz fehlen und sich aus
+dem Dokument ablesen lassen (`kind`, `field`, `missing`, `value` …). `params`
+bleibt dabei unveraendert.
 
-Der Dienst hat zwei Endpunkte:
+Die Anfrage wird bis zur Grenze `MAX_REPORT_BYTES` gelesen und mit 413
+abgewiesen, sobald sie groesser ist (Vorgabe 256 MiB). Feldgrenzen kommen aus
+`VALIDATE_LINE_LIMIT`/`VALIDATE_TEXT_LIMIT`. Der Platzhalter-Datenlieferant wird
+wie in `avefi-validate` standardmaessig abgelehnt; `placeholder_issuer=accept`
+laesst ihn zu.
 
-* `POST /check` sammelt alle Befunde. `efi-conv check` bricht beim ersten
-  Schemafehler ab (`pass_checks` wirft); ein Importer muss alle Fehler auf
-  einmal zeigen koennen, deshalb laeuft die Pruefung hier ueber `iter_errors`.
-  Zusaetzlich zu den Schemafehlern pruefen dieselben satzuebergreifenden Regeln
-  wie die Kommandozeile: Eindeutigkeit der Kennungen, aufloesbare Verweise,
-  Knoten ohne zugehoeriges Exemplar. Der Kopfkommentar in `service.py` haelt
-  diesen Unterschied fest.
-* `POST /check-cli` fuehrt `efi-conv check` unveraendert auf einer temporaeren
-  Datei aus und gibt Rueckgabewert, Standardausgabe und Fehlerausgabe zurueck.
-  Der Endpunkt ist fuer den Abnahmenachweis da: Er belegt, dass die
-  Kommandozeile zum selben Ergebnis kommt.
-
-**Was die Pruefung tatsaechlich traegt** (Stand 30.09.2026). Die Wurzel des
-AVefi-JSON-Schemas ist `{type: object, $defs: …}` und legt fuer einen einzelnen
-Satz nichts fest; `iter_errors` findet dort nichts — hier wie in `efi-conv
-check`. Geprueft wird in efi-conv in Wahrheit beim Laden: `avefi.load` liest die
-Datei als Pydantic-Modell und bricht an einem ungueltigen Satz ab, danach laeuft
-`has_invalid_value` (Datum, Zeitraum, Feldlaengen, leere Namen, Titeltyp,
-aufgegebenes Exemplar ohne PID). `/check` spiegelt genau das: Jeder Satz wird
-geladen, jeder Ladefehler ist ein Fehler `model_invalid`, und an ladbaren
-Saetzen laufen die Regeln (`rule_*`). Den Wortlaut von Pydantic bzw. efi-conv
-traegt jede Meldung als `detail`, der Satz in der Oberflaeche kommt aus `code`
-und `params`.
-
-Bis zu diesem Stand liefen die Regeln nie: Sie bekamen ein `dict` statt eines
-Modells, warfen bei jedem Satz, und das wurde stillschweigend uebergangen.
-
-Tests des Dienstes laufen im Container, ohne etwas nachzuinstallieren:
+Tests des Dienstes laufen ohne Docker aus `src/validate` mit uv:
 
 ```bash
-docker compose -f docker-compose.dev.yml exec efi-conv python -m unittest -v test_service
+cd src/validate
+uv run --locked python -m unittest -v test_service
 ```
+
+Im Container geht es ohne Nachinstallation:
+
+```bash
+docker compose -f docker-compose.dev.yml exec validate python -m unittest -v test_service
+```
+
+### Abhaengigkeiten des Pruefdienstes
+
+`avefi_schema[fast]`, `fastapi` und `uvicorn` stehen in
+`src/validate/pyproject.toml`, festgeschrieben in `src/validate/uv.lock`.
+Aus `src/validate` aktualisieren:
+
+```bash
+uv lock --upgrade
+uv run --locked python -m unittest -v test_service
+```
+
+Danach `uv.lock` committen und das Abbild neu bauen
+(`docker compose -f docker-compose.dev.yml build validate`). Gezielt ein Paket:
+`uv lock --upgrade-package <paket>`; eine neue Abhaengigkeit kommt mit
+`uv add <paket>` hinzu.
 
 ## Installation und Start
 
@@ -201,13 +206,13 @@ docker compose -f docker-compose.dev.yml up -d --build
 ```
 
 Der erste Aufbau dauert einige Minuten, im Wesentlichen wegen des
-efi-conv-Images. Danach:
+Pruefdienst-Images. Danach:
 
 ```bash
 docker compose -f docker-compose.dev.yml ps
 ```
 
-Alle fuenf Dienste stehen auf `Up`, `db` und `efi-conv` zusaetzlich auf
+Alle fuenf Dienste stehen auf `Up`, `db` und `validate` zusaetzlich auf
 `healthy`. Die Oberflaeche liegt hinter dem vorgelagerten Server auf Port 3000
 des `web`-Containers; Adminer auf `http://127.0.0.1:8081`.
 
@@ -280,9 +285,10 @@ npm ci --ignore-scripts && npm rebuild esbuild && npx nuxt prepare && npm test
 ein Befehl, der den Klon ohne Installation einhaengte. Er funktionierte nur dort,
 wo zufaellig schon ein `node_modules` lag.
 
-Stand der Pruefung: **718 Tests in 62 Dateien, alle erfolgreich**, Laufzeit unter zehn
-Sekunden.
-`npm run typecheck` laeuft ohne Befund durch (geprueft am 28.10.2026).
+Stand der Pruefung: **840 Tests in 67 Dateien, alle erfolgreich**, Laufzeit unter zehn
+Sekunden. Der Pruefdienst hat eigene Tests in `validate/test_service.py`
+(24 Tests).
+`npm run typecheck` laeuft ohne Befund durch (geprueft am 03.12.2026).
 
 Abgedeckt sind Konverterkette und Typpruefung, Mappingprofile samt Aus- und
 Wiedereinlesen, Kopfzeilen-Aufloesung, Vorschau, Zielkatalog, Schemamodell,
@@ -319,21 +325,21 @@ Bundle. Dasselbe Abbild fuehrt auch `npm run seed` und `npm run migrate` aus.
 
 Start beider Abbilder, hier mit Docker; mit Podman genauso. Alle Container
 brauchen ein **gemeinsames Netz**: Im Standardnetz von Docker loesen
-Containernamen nicht auf, `efi-conv:8000` und `db` waeren dort unbekannt.
+Containernamen nicht auf, `validate:8000` und `db` waeren dort unbekannt.
 
 ```bash
 docker network create avefi
-# PostgreSQL als `db` und efi-conv als `efi-conv` ebenfalls mit --network avefi starten.
+# PostgreSQL als `db` und validate als `validate` ebenfalls mit --network avefi starten.
 
 docker run -d --name avefi-web --network avefi \
   -e DB_HOST=db -e DB_PASS=... -e SESSION_SECRET=... \
-  -e FILES_PATH=/mnt/files -e EFI_CONV_URL=http://efi-conv:8000 \
+  -e FILES_PATH=/mnt/files -e VALIDATE_URL=http://validate:8000 \
   -v avefi_files:/mnt/files \
   avefi-importer:web
 
 docker run -d --name avefi-worker --network avefi \
   -e DB_HOST=db -e DB_PASS=... \
-  -e FILES_PATH=/mnt/files -e EFI_CONV_URL=http://efi-conv:8000 \
+  -e FILES_PATH=/mnt/files -e VALIDATE_URL=http://validate:8000 \
   -v avefi_files:/mnt/files \
   avefi-importer:worker
 ```
@@ -343,15 +349,15 @@ Uploads ab, der Worker liest sie und schreibt `avefi.v1.json` daneben.
 
 Der Worker hat keine Adresse; die Oberflaeche ruft ihn nie auf, sie legt
 Auftraege in die Tabelle `worker_jobs`. Was er braucht, muss deshalb **am Worker
-selbst** stehen, nicht nur an `web`: `DB_*`, `FILES_PATH`, `EFI_CONV_URL` (er
+selbst** stehen, nicht nur an `web`: `DB_*`, `FILES_PATH`, `VALIDATE_URL` (er
 prueft beim Konvertieren) und `AUTHORITY_ENABLED`/`AUTHORITY_LIMIT` (siehe
-„Normdaten in beiden Containern"). Fehlt `EFI_CONV_URL`, nimmt er
-`http://efi-conv:8000`; das muss dann im Netz des Workers aufloesen.
+„Normdaten in beiden Containern"). Fehlt `VALIDATE_URL`, nimmt er
+`http://validate:8000`; das muss dann im Netz des Workers aufloesen.
 
 Beim Start schreibt der Worker beides ins Log:
 
 ```text
-[worker] Pruefdienst unter http://efi-conv:8000 erreichbar, Schema …
+[worker] Pruefdienst unter http://validate:8000 erreichbar, Schema …
 [worker] Normdaten nachschlagen: aus (AUTHORITY_ENABLED).
 ```
 
@@ -360,14 +366,14 @@ Ist der Pruefdienst nicht erreichbar, steht dort der Grund, etwa
 `Verbindung abgelehnt (ECONNREFUSED)`. Der Worker laeuft trotzdem weiter und
 erzeugt Dateien, nur ungeprueft; jeder Fehlschlag steht zusaetzlich als Zeile
 `[pruefung] …` im Log. Der Pruefbericht nennt die Fehlerart, aber nicht die
-Adresse des Dienstes. Das `GET /health` im Log von efi-conv ist dessen eigener
+Adresse des Dienstes. Das `GET /health` im Log von validate ist dessen eigener
 Healthcheck gegen `127.0.0.1` und sagt nichts darueber, ob der Worker ihn
 erreicht. Pruefen laesst sich das im Worker-Container:
 
 ```bash
-docker exec avefi-worker node -e 'fetch((process.env.EFI_CONV_URL||"http://efi-conv:8000")+"/health").then(r=>r.text()).then(console.log,e=>console.log(e.message,e.cause?.code))'
+docker exec avefi-worker node -e 'fetch((process.env.VALIDATE_URL||"http://validate:8000")+"/health").then(r=>r.text()).then(console.log,e=>console.log(e.message,e.cause?.code))'
 ``` Der
-Validierungsdienst (`efi-conv/Dockerfile`) und PostgreSQL 16 laufen wie im
+Validierungsdienst (`validate/Dockerfile`) und PostgreSQL 16 laufen wie im
 Entwicklungsaufbau.
 
 **Geprueft am 28.10.2026** in einem frischen Klon gegen eine leere Datenbank:
@@ -406,13 +412,13 @@ Falle: Der Worker las damals nur die Namen ohne Praefix und fiel bei reiner
 | `DB_PASS` / `NUXT_DB_PASS` | ja | `avefi` | Passwort. Die Vorgabe ist ein Entwicklungswert und gehoert ersetzt. |
 | `SESSION_SECRET` / `NUXT_SESSION_SECRET` | ja | `entwicklung-nur-lokal-aendern` | Schluessel der verschluesselten Sitzungscookies. Mindestens 32 Zeichen; kuerzere Werte werden aufgefuellt, ohne dadurch sicherer zu werden. Wechselt der Wert, sind alle Sitzungen ungueltig. |
 | `FILES_PATH` | nein | `/mnt/files` | Ablage der Uploads und Ergebnisdateien. Muss beschreibbar sein. |
-| `EFI_CONV_URL` | nein | `http://efi-conv:8000` | Adresse des Validierungsdienstes, in `web` **und** im Worker. Ist er nicht erreichbar, wird die Datei erzeugt, der Bericht vermerkt aber ausdruecklich, dass nicht geprueft wurde, und nennt die Fehlerart. |
+| `VALIDATE_URL` | nein | `http://validate:8000` | Adresse des Pruefdienstes, in `web` **und** im Worker. Ist er nicht erreichbar, wird die Datei erzeugt, der Bericht vermerkt aber ausdruecklich, dass nicht geprueft wurde, und nennt die Fehlerart. |
+| `MAX_REPORT_BYTES` | nein | `268435456` (256 MiB) | Obergrenze des Anfragekoerpers an `POST /report`. Der Dienst haelt die ganze Lieferung im Speicher; groessere Anfragen werden mit 413 abgewiesen. Nur im Sidecar. |
+| `VALIDATE_LINE_LIMIT` / `VALIDATE_TEXT_LIMIT` | nein | Vorgabe des Pakets | Feldgrenzen der Pruefung. Nur im Sidecar. |
 | `WORKER_MAX_UPTIME` | nein | `600`, im Abbild `worker` `0` | Sekunden bis zur Selbstbeendigung des Workers; `0` heisst keine Hoechstlaufzeit. Unbrauchbare Angaben fallen mit Warnung auf 600 zurueck. Nur im `worker`-Container sinnvoll. |
 | `AUTHORITY_ENABLED` | nein | aus | Normdatenanreicherung. Wahr bei `1`, `true`, `ja`, `on`. Vertraglich nicht geschuldet. **In `web` UND `worker` gleich setzen** — siehe unten. |
 | `AUTHORITY_LIMIT` | nein | `500` | Obergrenze der frischen Nachschlagevorgaenge je Konvertierung. Unbrauchbare Angaben fallen auf 500 zurueck. Ebenfalls in beiden Containern gleich setzen. |
 | `AUTHORITY_USER_AGENT` | nein | `AVefiImporter/2.0 (+https://github.com/AV-EFI/avefi-importer)` | Kennung gegenueber lobid, VIAF und Wikidata. Die Dienste bitten um eine Kontaktangabe des Betreibers, etwa Adresse der Instanz und eine E-Mail. Bis zum 10.11.2026 stand hier fest die Adresse der Demo. In beiden Containern gleich setzen. |
-| `EFI_CONV_REPO` | nein (Bauzeit) | `github.com/AV-EFI/efi-conv.git` | Herkunft von efi-conv beim Bauen des Sidecars. |
-| `EFI_CONV_REF` | nein (Bauzeit) | `main` | Zweig oder Commit von efi-conv. Fuer reproduzierbare Ergebnisse einen Commit eintragen. |
 | `APP_DOMAIN` | nein | `localhost` | Nur fuer die Traefik-Regel in `docker-compose.dev.yml`. Die Anwendung selbst kennt keine feste Domain. |
 | `DB_SCHEMA_AUTO` | nein | an | Beim Start wird `db/schema.sql` angewandt. Mit `0` unterbleibt das; dann ist `npm run migrate` der Weg. Fuer eine fremdverwaltete Datenbank gedacht, in der die Anwendung nichts anlegen darf. |
 | `SEED_EMAIL` | nein (nur `npm run seed`) | `admin@av-efi.net` | Anmeldename des ersten Kontos. |

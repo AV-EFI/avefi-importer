@@ -239,7 +239,7 @@ export class IssueCollector {
       }
       const examples = samples.length > 0 ? ` Beispiele: ${samples.join(', ')}.` : ''
       const spannen = zeilenSpannen(zeilen)
-      const params: Record<string, string | number> = {
+      const params: Record<string, unknown> = {
         ...(issue.params ?? {}), count, beispiele: samples.join(', '), ...(spannen !== '' ? { zeilen: spannen } : {})
       }
       if (SAMMELSATZ.has(String(issue.code))) {

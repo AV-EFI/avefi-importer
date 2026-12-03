@@ -5,18 +5,19 @@
  * Geprueft wird die ausgelieferte Datei, nicht ein Zwischenstand: Der Bericht
  * soll etwas ueber das aussagen, was die Institution weitergibt.
  *
- * Alles laeuft im Datenstrom. Datensaetze werden gebuendelt geschrieben, die
- * Ausgabedatei waechst mit, und die Pruefung geht bundweise an efi-conv. Damit
- * bleibt der Speicherbedarf unabhaengig von der Groesse der Lieferung.
+ * Alles laeuft im Datenstrom. Datensaetze werden gebuendelt geschrieben und die
+ * Ausgabedatei waechst mit. Geprueft wird sie danach in einem Zug: Der
+ * Pruefdienst braucht den ganzen Bestand, weil Eindeutigkeit, Verweise und die
+ * Streichung ungueltiger Saetze Regeln ueber die ganze Lieferung sind. Eine
+ * buendelweise Pruefung waere dort nicht strenger, sondern falsch.
  */
 import type { Sql } from 'postgres'
-import type { ValidationIssue } from '#shared/types/domain'
 import type { ResolvedAuthorities } from '../../lib/authority/index'
 import {
   authorityEnabledFromEnv, authorityLimitFromEnv, authorityServices, resolveForMapping
 } from '../../lib/authority/index'
 import { loadSchemaModel } from '../../lib/schema'
-import { AvefiWriter, copyAsAvefi, tableFile } from '../../lib/storage'
+import { AvefiWriter, avefiPath, copyAsAvefi, tableFile } from '../../lib/storage'
 import {
   findImport, findMappingProfileById, setCounts, setReport, setRunConfig, setStatus,
   type ExtendedImportReport
@@ -28,7 +29,7 @@ import { profileIdFromKey } from '../../lib/converters/profileTable'
 import { buildFromInternal } from '../../lib/converters/avefi'
 import { analyzeParse, diagnosticsToIssues } from '../../lib/converters/parseDiagnostics'
 import { IssueCollector, type AvefiNode } from '../../lib/converters/types'
-import { checkCrossref, checkRecords, doppeltePflichtmeldung, querSicht } from '../validate'
+import { reportFile, unterdruecktPflichtmeldung } from '../validate'
 import { BERICHTSTEXT, completenessIssues, pflichtfeldZuHinweis } from '../../lib/mapping/index'
 
 /** So viele Datensaetze gehen in einem Rutsch in die Datenbank. */
@@ -96,35 +97,22 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
   let recordCount = 0
   let rowErrors = 0
   let nodeCount = 0
-  let valid = 0
-  let checked = 0
-  let schemaVersion: string | null = null
   let validationUnavailable: string | null = null
 
   let pendingRecords: NewRecord[] = []
-  let pendingNodes: AvefiNode[] = []
-  let pendingRowMap: Record<string, number> = {}
 
   /**
-   * Kennungen und Verweise des GANZEN Imports, fuer den Durchgang am Ende.
-   *
-   * Die Schemapruefung laeuft in Buendeln, weil sie den vollstaendigen Satz
-   * braucht und der bei zehntausend Saetzen nicht in eine Anfrage passt.
-   * Eindeutigkeit und Verweise brauchen dagegen den ganzen Bestand, aber nur
-   * wenige Felder daraus — die werden hier mitgeschrieben und kosten kaum
-   * Speicher.
+   * Quellzeile je geschriebenem Knoten, 0-basiert. Der Pruefdienst nennt
+   * Befunde zum Knoten n; darueber findet die Meldung zur Zeile der
+   * Quelldatei zurueck. Ohne Quelldatei (nativ) bleibt der Eintrag leer.
    */
-  const querNodes: Record<string, unknown>[] = []
-  const querRowMap: Record<string, number> = {}
+  const nodeRows: Array<number | undefined> = []
 
-  /** Beanstandete Pruefsaetze, ueber alle Buendel und den Querlauf hinweg. */
-  const fehlerhaft = new Set<number>()
   /*
    * Werke, zu denen die eigene Pflichtfeldpruefung schon etwas gesagt hat.
-   * Seit der Pruefdienst die Saetze laedt wie efi-conv (30.09.2026), meldet er
-   * ein fehlendes `type` oder `has_primary_title` am Werk ein zweites Mal, als
-   * `model_invalid`. Die eigene Meldung sagt dasselbe genauer, also bleibt nur
-   * sie stehen.
+   * Der Pruefdienst laedt die Saetze wie avefi-validate und meldet ein fehlendes
+   * `type` oder `has_primary_title` ein zweites Mal, als `record.unparseable`.
+   * Die eigene Meldung sagt dasselbe genauer, also bleibt nur sie stehen.
    */
   const pflichtGemeldet = new Set<number>()
 
@@ -132,32 +120,6 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
     if (pendingRecords.length === 0) return
     await insertRecords(sql, record.id, pendingRecords)
     pendingRecords = []
-  }
-
-  const flushValidation = async (force = false): Promise<void> => {
-    if (pendingNodes.length === 0) return
-    if (!force && pendingNodes.length < 500) return
-    const offset = nodeCount - pendingNodes.length
-    // false: Der Querlauf gehoert nicht in ein Buendel, sondern einmal ans Ende.
-    const result = await checkRecords(pendingNodes as Record<string, unknown>[], pendingRowMap, 120_000, false)
-    checked += result.checked
-    if (result.unavailable !== null) validationUnavailable = result.unavailable
-    if (result.schema?.version) schemaVersion = result.schema.version
-    for (const issue of result.issues) {
-      const gehoben = issue.record === undefined ? issue : { ...issue, record: issue.record + offset }
-      if (doppeltePflichtmeldung(gehoben, pflichtGemeldet)) {
-        fehlerhaft.add(gehoben.record as number)
-        continue
-      }
-      issues.add(gehoben)
-      // Gezaehlt wird ueber Mengen statt ueber Summen: Derselbe Satz kann in
-      // diesem Buendel und spaeter im Querlauf beanstandet werden, und zweimal
-      // abzuziehen ergaebe zu wenig gueltige Saetze. Der IssueCollector taugt
-      // dafuer nicht — er deckelt bei 500 Meldungen.
-      if (gehoben.severity === 'error' && gehoben.record !== undefined) fehlerhaft.add(gehoben.record)
-    }
-    pendingNodes = []
-    pendingRowMap = {}
   }
 
   try {
@@ -206,12 +168,7 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
         for (const node of nodes) {
           nodeCount++
           if (werkKnoten === undefined) werkKnoten = nodeCount
-          // Der Dienst zaehlt die Datensaetze eines Buendels ab 1; darueber
-          // findet eine Meldung zurueck zur Zeile der Quelldatei.
-          if (source.row !== undefined) pendingRowMap[String(pendingNodes.length + 1)] = source.row
-          pendingNodes.push(node)
-          if (source.row !== undefined) querRowMap[String(querNodes.length + 1)] = source.row
-          querNodes.push(querSicht(node as unknown as Record<string, unknown>))
+          nodeRows.push(source.row)
         }
       }
 
@@ -249,10 +206,7 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
             ...(source.row !== undefined ? { row: source.row } : {}),
             ...(werkKnoten !== undefined ? { record: werkKnoten } : {})
           })
-          if (werkKnoten !== undefined) {
-            fehlerhaft.add(werkKnoten)
-            pflichtGemeldet.add(werkKnoten)
-          }
+          if (werkKnoten !== undefined) pflichtGemeldet.add(werkKnoten)
           zeileFehlerhaft = true
         }
       }
@@ -260,7 +214,6 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
       if (zeileFehlerhaft) rowErrors++
 
       if (pendingRecords.length >= INSERT_BATCH) await flushRecords()
-      await flushValidation()
     }
   } catch (e) {
     issues.add({
@@ -286,22 +239,53 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
     const { readFile } = await import('node:fs/promises')
     const nodes = avefiNodesOf(JSON.parse(await readFile(path, 'utf8')))
     nodeCount = nodes.length
-    pendingNodes = nodes
-    querNodes.push(...nodes.map((n) => querSicht(n as unknown as Record<string, unknown>)))
   }
 
-  await flushValidation(true)
+  /*
+   * Die ausgelieferte Datei in einem Zug pruefen. Der Dienst kennt den ganzen
+   * Bestand, also auch Eindeutigkeit, Verweise, Zyklen und die Streichung
+   * abhaengiger Saetze. Das Ergebnis ist der Bericht nach Vertrag 1.1.
+   */
+  const outcome = await reportFile(avefiPath(record.id), 120_000, { rows: nodeRows })
+  if (outcome.unavailable !== null) validationUnavailable = outcome.unavailable
 
-  // Satzuebergreifendes zuletzt und ueber alles: Eindeutigkeit der Kennungen,
-  // aufloesbare Verweise, Exemplar je Manifestation. Ueber ein Buendel geprueft
-  // waeren diese Regeln nicht strenger, sondern falsch.
-  const quer = await checkCrossref(querNodes, querRowMap)
-  if (quer.unavailable !== null) validationUnavailable = quer.unavailable
-  for (const issue of quer.issues) {
+  /** Knoten mit Fehler oder Streichung. Grundlage der Zaehlung "gueltig". */
+  const fehlerhaft = new Set<number>()
+  /** Nur gestrichene Knoten, fuer die Gegenprobe gegen `counts`. */
+  const gestrichen = new Set<number>()
+  for (const issue of outcome.issues) {
+    // Die eigene Pflichtfeldmeldung deckt diesen Ladefehler bereits ab.
+    if (unterdruecktPflichtmeldung(issue, pflichtGemeldet)) continue
     issues.add(issue)
     if (issue.severity === 'error' && issue.record !== undefined) fehlerhaft.add(issue.record)
   }
-  valid = Math.max(0, checked - fehlerhaft.size)
+  for (const removed of outcome.removed) {
+    if (removed.record !== null) {
+      fehlerhaft.add(removed.record)
+      gestrichen.add(removed.record)
+    }
+  }
+  // Eigene Regeln, die das Schema nicht ausdrueckt, zaehlen ebenfalls.
+  for (const knoten of pflichtGemeldet) fehlerhaft.add(knoten)
+
+  const checked = outcome.checked
+  const valid = Math.max(0, checked - fehlerhaft.size)
+
+  // Gegenprobe gegen die Zaehlwerte des Vertrags. Weicht die Zahl der
+  // zugeordneten Streichungen ab, ist die Zuordnung der Labels falsch — dann
+  // ist der Bericht irrefuehrend, auch wenn er formal stimmt. Nicht gegen
+  // `fehlerhaft` pruefen: Ein nicht ladbarer Satz bleibt im Bestand und traegt
+  // keine Streichung.
+  if (outcome.counts !== null) {
+    const erwartet = outcome.counts.invalid + outcome.counts.dependants
+    if (gestrichen.size !== erwartet) {
+      console.warn(
+        `[convert] ${record.filename}: ${gestrichen.size} zugeordnete Streichungen, ` +
+          `der Vertrag zaehlt ${erwartet} (invalid ${outcome.counts.invalid} + ` +
+          `dependants ${outcome.counts.dependants}).`
+      )
+    }
+  }
 
   if (recordCount === 0 && issues.count === 0) {
     issues.add({
@@ -324,12 +308,16 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
   const resolvedAuthority: ResolvedAuthorities | null = authority
   if (resolvedAuthority !== null) issues.addAll(resolvedAuthority.issues)
 
+  const schemaVersion = outcome.schema?.version ?? null
   const invalid = Math.max(0, checked - valid)
   const report: ExtendedImportReport = {
     stage: 'convert',
     converter: key,
     mapping: typeof converter.report === 'function' ? converter.report() : null,
     ...(schemaVersion !== null ? { schemaVersion } : {}),
+    ...(outcome.schema?.package != null ? { validatorPackage: outcome.schema.package } : {}),
+    ...(outcome.reportContract != null ? { reportContract: outcome.reportContract } : {}),
+    ...(outcome.schema?.sha256 != null ? { schemaSha256: outcome.schema.sha256 } : {}),
     startedAt,
     finishedAt: new Date().toISOString(),
     issues: issues.all(),
@@ -386,4 +374,3 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
 function baseId(importId: string, index: number): string {
   return `${importId.slice(0, 8)}_r${index}`
 }
-

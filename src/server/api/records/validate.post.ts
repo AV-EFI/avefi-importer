@@ -1,7 +1,7 @@
 /*
  * POST /api/records/validate — Live-Pruefung eines Datensatzes im Editor.
  *
- * Geprueft wird beim Dienst efi-conv, also mit demselben Validator, der auch
+ * Geprueft wird beim Dienst avefi-validate, also mit demselben Validator, der auch
  * beim Konvertieren laeuft. Eine im Browser nachgebaute Pruefung waere eine
  * zweite Wahrheit: Vorschau und echte Konvertierung wuerden verschiedenen Code
  * ausfuehren und frueher oder spaeter Verschiedenes sagen.
@@ -15,7 +15,7 @@
  */
 import { z } from 'zod'
 import { completeness, completenessIssues } from '../../lib/mapping/index'
-import { checkRecords } from '../../worker/validate'
+import { reportDocument } from '../../worker/validate'
 import { requireUser } from '../../utils/session'
 import { fail, noStore } from '../imports/_lib'
 import { authorityInNameIssues } from './_record'
@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
     ...parsed.data.items
   ]
 
-  const result = await checkRecords(nodes, {}, 20_000)
+  const result = await reportDocument(JSON.stringify(nodes), 20_000)
 
   return {
     checked: result.checked,

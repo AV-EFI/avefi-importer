@@ -36,7 +36,7 @@ services:
       - DB_USER=${DB_USER:-avefi}
       - DB_PASS=${DB_PASS:?DB_PASS fehlt — siehe .env.example}
       - FILES_PATH=/mnt/files
-      - EFI_CONV_URL=http://efi-conv:8000
+      - VALIDATE_URL=http://validate:8000
       - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET fehlt — siehe .env.example}
       - NUXT_PUBLIC_API_BASE=/api
       # Normdaten: Die Vorschau des Editors schlaegt mit denselben Einstellungen
@@ -85,7 +85,7 @@ services:
       - DB_USER=${DB_USER:-avefi}
       - DB_PASS=${DB_PASS:?DB_PASS fehlt — siehe .env.example}
       - FILES_PATH=/mnt/files
-      - EFI_CONV_URL=http://efi-conv:8000
+      - VALIDATE_URL=http://validate:8000
       # Gegen den Geisterprozess: der Worker beendet sich regelmaessig selbst,
       # restart:always zieht ihn mit aktuellem Code wieder hoch.
       - WORKER_MAX_UPTIME=600
@@ -106,15 +106,18 @@ services:
       db:
         condition: service_healthy
 
-  efi-conv:
+  validate:
     build:
-      context: ./efi-conv
-      args:
-        # Auf den Paket-A-Stand zeigen: EFI_CONV_REPO/EFI_CONV_REF setzen.
-        EFI_CONV_REPO: ${EFI_CONV_REPO:-github.com/AV-EFI/efi-conv.git}
-        EFI_CONV_REF: ${EFI_CONV_REF:-main}
-    container_name: ${COMPOSE_PREFIX:-avefi}_efi_conv
+      context: ./validate
+    container_name: ${COMPOSE_PREFIX:-avefi}_validate
     restart: always
+    environment:
+      # Der Dienst haelt die ganze Lieferung im Speicher; ohne Grenze koennte
+      # ein Aufruf den Prozess toeten. Leere Werte fallen auf die Vorgaben
+      # des Dienstes zurueck.
+      - MAX_REPORT_BYTES=${MAX_REPORT_BYTES:-268435456}
+      - VALIDATE_LINE_LIMIT=${VALIDATE_LINE_LIMIT:-}
+      - VALIDATE_TEXT_LIMIT=${VALIDATE_TEXT_LIMIT:-}
     expose:
       - "8000"
     healthcheck:
