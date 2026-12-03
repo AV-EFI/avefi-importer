@@ -51,9 +51,9 @@ Vorgabewerten. Deshalb steht es jetzt zusaetzlich im Programm.
 * Docker mit Compose-Plugin. Ohne Docker: Node ab 22.22.3 oder 24.15+
   (`package.json`, Feld `engines`; die Images benutzen Node 24) und
   PostgreSQL 16.
-* Ausgehende HTTPS-Verbindungen beim **Bauen** des Pruefdienst-Sidecars: das
-  Paket `avefi_schema[fast]` (samt `jsonschema-rs`) wird per pip aus dem
-  Git-Repository geholt. Im laufenden Betrieb braucht der Dienst kein Netz mehr.
+* Ausgehende HTTPS-Verbindungen beim **Bauen** des Pruefdienst-Sidecars: uv
+  holt die Pakete aus `uv.lock`, darunter `avefi_schema[fast]` aus dem
+  Git-Repository. Im laufenden Betrieb braucht der Dienst kein Netz mehr.
 * Ausgehende HTTPS-Verbindungen zur Laufzeit nur, wenn `AUTHORITY_ENABLED`
   eingeschaltet wird. Standard ist aus.
 
@@ -130,25 +130,13 @@ weiteren Dienst, der betrieben und gesichert werden muss.
 
 Der Vertrag verlangt Pruefung mit `avefi-validate` oder unter direkter Nutzung
 derselben Validierungslogik. Genau das passiert hier: `validate/Dockerfile`
-installiert das Paket `avefi_schema[fast]` per pip aus dem Git-Repository,
-`validate/service.py` ruft `check_bytes` aus `avefi_validate` auf. Der Bericht
-ist der Vertrag selbst; der Dienst baut keine zweite Wahrheit nach. Verzeichnis,
-Compose-Dienst und Container heißen `validate`; die Prüfung selbst kommt aus
-`avefi_validate`.
+installiert die Abhaengigkeiten mit uv aus `validate/pyproject.toml` und
+`validate/uv.lock`; `validate/service.py` ruft `check_bytes` aus
+`avefi_validate` auf. Der Bericht ist der Vertrag selbst; der Dienst baut keine
+zweite Wahrheit nach. Verzeichnis, Compose-Dienst und Container heißen
+`validate`; die Prüfung selbst kommt aus `avefi_validate`.
 
-Installiert wird `avefi_schema[fast]` in der Fassung 0.7.0, gepinnt auf den
-gepushten Commit `b638403d7637ba4b81d7f1e25c4ce1d3462b7253`. Das Extra `fast`
-zieht `jsonschema-rs` (0.64.1) mit herein; der Importer pinnt es nicht selbst.
-Zwei Bauargumente steuern die Herkunft:
-
-```bash
-docker compose -f docker-compose.dev.yml build \
-  --build-arg AVEFI_SCHEMA_REPO=github.com/AV-EFI/av-efi-schema.git \
-  --build-arg AVEFI_SCHEMA_REF=b638403d7637ba4b81d7f1e25c4ce1d3462b7253 \
-  validate
-```
-
-Der beim Bauen aufgeloeste Stand steckt im Abbild und aendert sich im Betrieb
+Der beim Locken aufgeloeste Stand steckt im Abbild und aendert sich im Betrieb
 nicht. `GET /health` nennt Vertragsversion, Schema-Fingerabdruck und Engine;
 dieselben Angaben wandern in den Pruefbericht jedes Imports.
 
@@ -176,11 +164,34 @@ abgewiesen, sobald sie groesser ist (Vorgabe 256 MiB). Feldgrenzen kommen aus
 wie in `avefi-validate` standardmaessig abgelehnt; `placeholder_issuer=accept`
 laesst ihn zu.
 
-Tests des Dienstes laufen im Container, ohne etwas nachzuinstallieren:
+Tests des Dienstes laufen ohne Docker aus `src/validate` mit uv:
+
+```bash
+cd src/validate
+uv run --locked python -m unittest -v test_service
+```
+
+Im Container geht es ohne Nachinstallation:
 
 ```bash
 docker compose -f docker-compose.dev.yml exec validate python -m unittest -v test_service
 ```
+
+### Abhaengigkeiten des Pruefdienstes
+
+`avefi_schema[fast]`, `fastapi` und `uvicorn` stehen in
+`src/validate/pyproject.toml`, festgeschrieben in `src/validate/uv.lock`.
+Aus `src/validate` aktualisieren:
+
+```bash
+uv lock --upgrade
+uv run --locked python -m unittest -v test_service
+```
+
+Danach `uv.lock` committen und das Abbild neu bauen
+(`docker compose -f docker-compose.dev.yml build validate`). Gezielt ein Paket:
+`uv lock --upgrade-package <paket>`; eine neue Abhaengigkeit kommt mit
+`uv add <paket>` hinzu.
 
 ## Installation und Start
 
@@ -408,8 +419,6 @@ Falle: Der Worker las damals nur die Namen ohne Praefix und fiel bei reiner
 | `AUTHORITY_ENABLED` | nein | aus | Normdatenanreicherung. Wahr bei `1`, `true`, `ja`, `on`. Vertraglich nicht geschuldet. **In `web` UND `worker` gleich setzen** — siehe unten. |
 | `AUTHORITY_LIMIT` | nein | `500` | Obergrenze der frischen Nachschlagevorgaenge je Konvertierung. Unbrauchbare Angaben fallen auf 500 zurueck. Ebenfalls in beiden Containern gleich setzen. |
 | `AUTHORITY_USER_AGENT` | nein | `AVefiImporter/2.0 (+https://github.com/AV-EFI/avefi-importer)` | Kennung gegenueber lobid, VIAF und Wikidata. Die Dienste bitten um eine Kontaktangabe des Betreibers, etwa Adresse der Instanz und eine E-Mail. Bis zum 10.11.2026 stand hier fest die Adresse der Demo. In beiden Containern gleich setzen. |
-| `AVEFI_SCHEMA_REPO` | nein (Bauzeit) | `github.com/AV-EFI/av-efi-schema.git` | Herkunft des AVefi-Schemapakets beim Bauen des Sidecars. |
-| `AVEFI_SCHEMA_REF` | nein (Bauzeit) | `b638403d7637ba4b81d7f1e25c4ce1d3462b7253` | Commit von av-efi-schema 0.7.0. Fuer reproduzierbare Ergebnisse den Commit stehen lassen. |
 | `APP_DOMAIN` | nein | `localhost` | Nur fuer die Traefik-Regel in `docker-compose.dev.yml`. Die Anwendung selbst kennt keine feste Domain. |
 | `DB_SCHEMA_AUTO` | nein | an | Beim Start wird `db/schema.sql` angewandt. Mit `0` unterbleibt das; dann ist `npm run migrate` der Weg. Fuer eine fremdverwaltete Datenbank gedacht, in der die Anwendung nichts anlegen darf. |
 | `SEED_EMAIL` | nein (nur `npm run seed`) | `admin@av-efi.net` | Anmeldename des ersten Kontos. |

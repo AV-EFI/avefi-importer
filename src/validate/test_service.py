@@ -1,4 +1,8 @@
-"""Tests fuer den Pruefdienst, im Container mit dem installierten Paket:
+"""Tests fuer den Pruefdienst, aus ``src/validate`` mit uv:
+
+    uv run --locked python -m unittest -v test_service
+
+Im Container mit dem installierten Paket:
 
     docker exec avefi_validate python -m unittest -v test_service
 

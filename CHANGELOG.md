@@ -41,10 +41,12 @@ und gibt den Bericht des Pakets weiter. Der Importer liest ihn nach Vertrag 1.1
 
 **Was daraus wurde:**
 
-- **Gepinnte Herkunft.** `avefi_schema[fast]` 0.7.0, gepinnt auf den gepushten
-  Commit `b638403d7637ba4b81d7f1e25c4ce1d3462b7253`. Das Extra `fast` zieht
-  `jsonschema-rs` 0.64.1 mit herein; der Importer pinnt es nicht selbst.
-  Bauargumente heißen jetzt `AVEFI_SCHEMA_REPO`/`AVEFI_SCHEMA_REF`.
+- **Gepinnte Herkunft.** `avefi_schema[fast]` steht in `pyproject.toml` als
+  bewegliche Git-Abhängigkeit ohne Ref. `uv.lock` hält den Commit
+  `b638403d7637ba4b81d7f1e25c4ce1d3462b7253` (Fassung 0.7.0) und alle übrigen
+  Pakete fest. Das Extra `fast` zieht `jsonschema-rs` 0.64.1 mit herein; der
+  Importer pinnt es nicht selbst. Das Abbild baut auf `python:3.15-slim`; die
+  Bauargumente `AVEFI_SCHEMA_REPO`/`AVEFI_SCHEMA_REF` entfallen.
 - **Eine ganze Lieferung, ein Aufruf.** `convert.ts` schreibt `avefi.v1.json`
   weiter im Datenstrom, prüft die fertige Datei danach aber **einmal** über
   `reportFile()`. Die Bündelung zu 500 Sätzen und der getrennte `/crossref`-Lauf

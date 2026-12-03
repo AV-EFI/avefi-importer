@@ -105,17 +105,12 @@ damit sich hinterher belegen laesst, was geliefert wurde. Abgeleitetes steht in
 ## Pruefung mit avefi-validate
 
 Der Vertrag verlangt Pruefung mit `avefi-validate` oder unter direkter Nutzung
-derselben Validierungslogik. Der Container `validate` installiert das Paket
-`avefi_schema[fast]` per pip aus dem Git-Repository und ruft `check_bytes` aus
-`avefi_validate` auf. Der Bericht ist der Vertrag selbst (Fassung 1.1); der
-Importer baut keine zweite Wahrheit nach. Verzeichnis, Compose-Dienst und
-Container heißen `validate`; die Prüfung selbst kommt aus `avefi_validate`.
-
-Gepinnt ist der gepushte Commit von av-efi-schema 0.7.0
-(`b638403d7637ba4b81d7f1e25c4ce1d3462b7253`). Ueber die Bauargumente
-`AVEFI_SCHEMA_REPO` und `AVEFI_SCHEMA_REF` laesst sich auf einen anderen
-Stand zeigen. Das Extra `[fast]` zieht `jsonschema-rs` mit herein; der
-Importer pinnt es nicht selbst.
+derselben Validierungslogik. Der Container `validate` installiert seine
+Abhaengigkeiten mit uv aus `src/validate/pyproject.toml` und `uv.lock` und ruft
+`check_bytes` aus `avefi_validate` auf. Der Bericht ist der Vertrag selbst
+(Fassung 1.1); der Importer baut keine zweite Wahrheit nach. Verzeichnis,
+Compose-Dienst und Container heißen `validate`; die Prüfung selbst kommt aus
+`avefi_validate`.
 
 Das Schema wird beim Bauen einmal geholt und im Image eingefroren. Sonst waere
 keine Konvertierung reproduzierbar.
