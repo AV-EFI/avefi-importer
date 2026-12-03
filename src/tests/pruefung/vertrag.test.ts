@@ -10,7 +10,7 @@
  *
  * Die Formen stammen aus dem Vertrag; erfunden wird hier nichts. Der Dienst
  * selbst wird durch eine Attrappe ersetzt, damit die Zuordnung ohne Python
- * laeuft. Die echten Formen prueft `efi-conv/test_service.py`.
+ * laeuft. Die echten Formen prueft `validate/test_service.py`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {

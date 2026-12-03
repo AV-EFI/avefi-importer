@@ -32,8 +32,8 @@ GitHub weiter.
 
 ## 2026-12-03 — Prüfdienst auf den Berichtsvertrag 1.1 umgestellt (aus eigenem Antrieb)
 
-Der Prüfdienst hat die Prüfung bisher selbst nachgebaut: `efi-conv/service.py`
-lud die Sätze als Pydantic-Modell, wandte `rule_*`-Regeln an und verglich
+Der bisherige Prüfdienst `efi-conv` hat die Prüfung selbst nachgebaut: Er lud
+die Sätze als Pydantic-Modell, wandte `rule_*`-Regeln an und verglich
 Kennungen und Verweise in eigener Regie. Das war eine zweite Wahrheit neben
 `efi-conv check`. Jetzt ruft der Dienst `check_bytes` aus `avefi_validate` auf
 und gibt den Bericht des Pakets weiter. Der Importer liest ihn nach Vertrag 1.1
@@ -70,6 +70,8 @@ und gibt den Bericht des Pakets weiter. Der Importer liest ihn nach Vertrag 1.1
   `tests/pruefung/berichtscodes.test.ts` (Code-Menge, Parameter, Pointer,
   Schweregrade, Übersetzungsabdeckung). `tests/pruefung/vertrag.test.ts` prüft
   die Brücke ohne Python.
+- **Neuer Name.** Verzeichnis, Compose-Dienst, Container und `VALIDATE_URL`
+  heißen jetzt `validate`. Die Prüfung kommt weiterhin aus `avefi_validate`.
 - **Alte Berichte bleiben lesbar.** Die bisherigen Codes (`model_invalid`,
   `rule_*`, `identifier_not_unique`, `schema`) behalten ihre Sätze. Ein
   **Neu konvertieren** erzeugt einen Bericht nach dem neuen Vertrag; gelöscht
@@ -81,7 +83,7 @@ nachträglich geändert.
 
 Nachweis: `npm test` meldet 840 Tests in 67 Dateien grün, `npm run typecheck`
 läuft ohne Befund durch. Der Dienst hat 24 eigene Tests in
-`src/efi-conv/test_service.py`. Doku: `README.md`,
+`src/validate/test_service.py`. Doku: `README.md`,
 `src/docs/deployment.md`, `src/docs/architecture.md`,
 `src/docs/handbuch/03-bearbeiten-und-validieren.md`,
 `src/docs/frontend-pruefen.md`, `src/.env.example`.

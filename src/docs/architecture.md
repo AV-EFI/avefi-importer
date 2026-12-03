@@ -33,7 +33,7 @@ src/
   docker-compose.dev.yml
   vitest.config.ts
   db/schema.sql         PostgreSQL-Schema, wird beim ersten Start geladen
-  efi-conv/             Sidecar: Dockerfile + service.py (avefi-validate)
+  validate/             Sidecar: Dockerfile + service.py (avefi-validate)
   i18n/locales/{de,en}/ je sechs Dateien (common, auth, imports, mapping, records, admin)
   public/               Symbole, robots.txt, Schemakopien unter public/schema/
 
@@ -334,7 +334,7 @@ Gegenmassnahme aus dem 1. Januar den 31. Dezember des Vorjahres macht.
 
 ## Pruefung
 
-Geprueft wird nicht in dieser Anwendung nachgebaut, sondern im Dienst `efi-conv`
+Geprueft wird nicht in dieser Anwendung nachgebaut, sondern im Dienst `validate`
 (auf Basis von `avefi-validate`). `check_bytes` liefert den Bericht nach
 Vertrag 1.1; `server/worker/validate.ts` uebersetzt ihn in die Sprache des
 Importers. Eine eigene Schemapruefung waere eine zweite Wahrheit, die sich vom

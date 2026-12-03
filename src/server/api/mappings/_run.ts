@@ -116,7 +116,7 @@ export async function previewFor(source: TableSource, raw: unknown): Promise<Pre
 /**
  * Prueft einen aus dem Entwurf erzeugten Datensatz gegen das AVefi-Schema.
  *
- * Geprueft wird im Dienst efi-conv — derselbe Validator, der spaeter die
+ * Geprueft wird im Dienst avefi-validate — derselbe Validator, der spaeter die
  * Lieferung prueft. Eine eigene Pruefung hier waere eine zweite Wahrheit.
  * Bewusst ein eigener Aufruf und nicht Teil der Vorschau: Der Dienst ist zu
  * langsam fuer jeden Tastendruck.

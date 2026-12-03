@@ -112,15 +112,15 @@ def _limits(line_limit: int | None, text_limit: int | None) -> Limits:
     """Build the field limits from the request, then the environment."""
     line = line_limit
     if line is None:
-        line = _env_int("VALIDATE_LINE_LIMIT", _env_int("EFI_CONV_LINE_LIMIT", DEFAULT_LIMITS.line_limit))
+        line = _env_int("VALIDATE_LINE_LIMIT", DEFAULT_LIMITS.line_limit)
     text = text_limit
     if text is None:
-        text = _env_int("VALIDATE_TEXT_LIMIT", _env_int("EFI_CONV_TEXT_LIMIT", DEFAULT_LIMITS.text_limit))
+        text = _env_int("VALIDATE_TEXT_LIMIT", DEFAULT_LIMITS.text_limit)
     return Limits(line_limit=line or DEFAULT_LIMITS.line_limit, text_limit=text or DEFAULT_LIMITS.text_limit)
 
 
 def _placeholder(value: str) -> str | None:
-    """Mirror ``efi-conv check``: reject the placeholder issuer by default."""
+    """Mirror the package's default check: reject the placeholder issuer by default."""
     if value == "reject":
         return PLACEHOLDER_ISSUER_ID
     if value == "accept":

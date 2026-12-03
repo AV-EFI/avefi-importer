@@ -117,7 +117,7 @@ export interface ReportOutcome {
 
 /** Adresse des Pruefdienstes. Gehoert ins Log des Betreibers, nicht in den Pruefbericht. */
 export function baseUrl(): string {
-  return (process.env.EFI_CONV_URL || 'http://efi-conv:8000').replace(/\/+$/, '')
+  return (process.env.VALIDATE_URL || 'http://validate:8000').replace(/\/+$/, '')
 }
 
 /**

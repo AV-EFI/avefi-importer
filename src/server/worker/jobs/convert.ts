@@ -110,7 +110,7 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
 
   /*
    * Werke, zu denen die eigene Pflichtfeldpruefung schon etwas gesagt hat.
-   * Der Pruefdienst laedt die Saetze wie avefi-conv und meldet ein fehlendes
+   * Der Pruefdienst laedt die Saetze wie avefi-validate und meldet ein fehlendes
    * `type` oder `has_primary_title` ein zweites Mal, als `record.unparseable`.
    * Die eigene Meldung sagt dasselbe genauer, also bleibt nur sie stehen.
    */

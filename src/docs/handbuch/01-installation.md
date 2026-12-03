@@ -6,7 +6,7 @@ Port 8080.
 
 Für die aktuelle Version gilt **[`src/docs/deployment.md`](../deployment.md)**.
 Dort stehen Installation, Initialisierung, Start, Bau, Tests, alle
-Umgebungsvariablen und die fünf Container (`web`, `worker`, `efi-conv`, `db`,
+Umgebungsvariablen und die fünf Container (`web`, `worker`, `validate`, `db`,
 `adminer`).
 
 Kurzfassung für Ungeduldige:

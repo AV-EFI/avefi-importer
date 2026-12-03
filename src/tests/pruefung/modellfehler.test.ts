@@ -3,7 +3,7 @@
  *
  * Die eigene Vollstaendigkeitspruefung meldet fehlende Werkart und fehlenden
  * Haupttitel genauer als ein generischer Ladefehler. Seit der Pruefdienst die
- * Saetze wie avefi-conv laedt, meldet er denselben Fall zusaetzlich als
+ * Saetze wie avefi-validate laedt, meldet er denselben Fall zusaetzlich als
  * `record.unparseable`. `unterdruecktPflichtmeldung` entscheidet, wann die
  * zweite Meldung wegbleibt: nur bei `missing` und nur bei den beiden Feldern,
  * die die eigene Regel bereits nennt.

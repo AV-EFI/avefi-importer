@@ -1,7 +1,7 @@
 /*
  * POST /api/records/validate — Live-Pruefung eines Datensatzes im Editor.
  *
- * Geprueft wird beim Dienst efi-conv, also mit demselben Validator, der auch
+ * Geprueft wird beim Dienst avefi-validate, also mit demselben Validator, der auch
  * beim Konvertieren laeuft. Eine im Browser nachgebaute Pruefung waere eine
  * zweite Wahrheit: Vorschau und echte Konvertierung wuerden verschiedenen Code
  * ausfuehren und frueher oder spaeter Verschiedenes sagen.

@@ -75,7 +75,7 @@ if (schemaAutomatisch()) {
     console.log(`[worker] Pruefdienst unter ${baseUrl()} erreichbar, Schema ${status.version ?? 'unbekannt'}.`)
   } else {
     const roh = status.roh === null ? '' : ` [${status.roh}]`
-    console.warn(`[worker] Pruefdienst unter ${baseUrl()} nicht erreichbar: ${status.grund}${roh}. Konvertierungen werden erzeugt, aber nicht geprueft. EFI_CONV_URL pruefen.`)
+    console.warn(`[worker] Pruefdienst unter ${baseUrl()} nicht erreichbar: ${status.grund}${roh}. Konvertierungen werden erzeugt, aber nicht geprueft. VALIDATE_URL pruefen.`)
   }
   console.log(`[worker] Normdaten nachschlagen: ${authorityEnabledFromEnv() ? 'ein' : 'aus (AUTHORITY_ENABLED)'}.`)
 }

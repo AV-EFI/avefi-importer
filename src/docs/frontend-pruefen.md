@@ -7,7 +7,7 @@ sollte; sie ist so geschrieben, dass jemand ohne Vorkenntnis sie abarbeiten
 kann.
 
 Vorbereitung: Dienste laufen (`docker compose -f docker-compose.dev.yml ps`,
-alle `Up`, `db` und `efi-conv` `healthy`), ein Konto besteht (siehe
+alle `Up`, `db` und `validate` `healthy`), ein Konto besteht (siehe
 `deployment.md`), eine CSV mit Kopfzeile und einigen Zeilen liegt bereit.
 
 ## 1. Anmeldung
@@ -120,7 +120,7 @@ Der Nachweis, dass wirklich `avefi-validate` prueft und nichts nachgebaut ist:
 
 ```bash
 # Welches Schema ist im Sidecar eingefroren?
-docker compose -f docker-compose.dev.yml exec efi-conv \
+docker compose -f docker-compose.dev.yml exec validate \
   python -c "import urllib.request,json;print(json.load(urllib.request.urlopen('http://127.0.0.1:8000/health')))"
 ```
 
@@ -133,7 +133,7 @@ Die echte Kommandozeile auf einem erzeugten Ergebnis:
 docker compose -f docker-compose.dev.yml exec -T web node -e "
 const fs=require('fs');
 const raw=fs.readFileSync(process.argv[1],'utf8');
-fetch('http://efi-conv:8000/check-cli',{method:'POST',headers:{'content-type':'application/json'},
+fetch('http://validate:8000/check-cli',{method:'POST',headers:{'content-type':'application/json'},
   body:raw}).then(r=>r.json()).then(j=>{
   console.log('Rueckgabewert', j.exitCode); console.log(j.stderr);});
 " /mnt/files/<import-uuid>/avefi.v1.json

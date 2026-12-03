@@ -36,7 +36,7 @@ services:
       - DB_USER=${DB_USER:-avefi}
       - DB_PASS=${DB_PASS:?DB_PASS fehlt — siehe .env.example}
       - FILES_PATH=/mnt/files
-      - EFI_CONV_URL=http://efi-conv:8000
+      - VALIDATE_URL=http://validate:8000
       - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET fehlt — siehe .env.example}
       - NUXT_PUBLIC_API_BASE=/api
       # Normdaten: Die Vorschau des Editors schlaegt mit denselben Einstellungen
@@ -85,7 +85,7 @@ services:
       - DB_USER=${DB_USER:-avefi}
       - DB_PASS=${DB_PASS:?DB_PASS fehlt — siehe .env.example}
       - FILES_PATH=/mnt/files
-      - EFI_CONV_URL=http://efi-conv:8000
+      - VALIDATE_URL=http://validate:8000
       # Gegen den Geisterprozess: der Worker beendet sich regelmaessig selbst,
       # restart:always zieht ihn mit aktuellem Code wieder hoch.
       - WORKER_MAX_UPTIME=600
@@ -106,16 +106,16 @@ services:
       db:
         condition: service_healthy
 
-  efi-conv:
+  validate:
     build:
-      context: ./efi-conv
+      context: ./validate
       args:
         # Der freigegebene Commit ist der Vorgabewert. AVEFI_SCHEMA_REPO und
         # AVEFI_SCHEMA_REF nur setzen, wenn bewusst auf einen anderen Stand
         # geprueft werden soll; ein beweglicher Branch ist kein Ersatz dafuer.
         AVEFI_SCHEMA_REPO: ${AVEFI_SCHEMA_REPO:-github.com/AV-EFI/av-efi-schema.git}
         AVEFI_SCHEMA_REF: ${AVEFI_SCHEMA_REF:-b638403d7637ba4b81d7f1e25c4ce1d3462b7253}
-    container_name: ${COMPOSE_PREFIX:-avefi}_efi_conv
+    container_name: ${COMPOSE_PREFIX:-avefi}_validate
     restart: always
     environment:
       # Der Dienst haelt die ganze Lieferung im Speicher; ohne Grenze koennte
@@ -124,9 +124,6 @@ services:
       - MAX_REPORT_BYTES=${MAX_REPORT_BYTES:-268435456}
       - VALIDATE_LINE_LIMIT=${VALIDATE_LINE_LIMIT:-}
       - VALIDATE_TEXT_LIMIT=${VALIDATE_TEXT_LIMIT:-}
-      # Alte Namen, damit bestehende Konfigurationen weiter wirken.
-      - EFI_CONV_LINE_LIMIT=${EFI_CONV_LINE_LIMIT:-}
-      - EFI_CONV_TEXT_LIMIT=${EFI_CONV_TEXT_LIMIT:-}
     expose:
       - "8000"
     healthcheck:

@@ -40,7 +40,7 @@ docker compose -f docker-compose.dev.yml ps
 ```
 
 Fuenf Container: `web` (Nuxt, Port 3000), `worker` (Hintergrundprozess),
-`efi-conv` (Pruefdienst auf Basis von `avefi-validate`), `db` (PostgreSQL 16),
+`validate` (Pruefdienst auf Basis von `avefi-validate`), `db` (PostgreSQL 16),
 `adminer` (`127.0.0.1:8081`). Der erste Aufbau dauert einige Minuten, im
 Wesentlichen wegen des Pruefdienst-Images.
 
@@ -71,7 +71,7 @@ Ohne Docker dieselbe Reihenfolge wie in der CI:
 `npm ci --ignore-scripts && npm rebuild esbuild && npx nuxt prepare && npm test`.
 
 Stand: **840 Tests in 67 Dateien, alle erfolgreich.** Keine Datenbank noetig.
-Der Pruefdienst hat eigene Tests in `src/efi-conv/test_service.py` (24 Tests).
+Der Pruefdienst hat eigene Tests in `src/validate/test_service.py` (24 Tests).
 
 ### Auslieferungsbau
 
@@ -105,11 +105,11 @@ damit sich hinterher belegen laesst, was geliefert wurde. Abgeleitetes steht in
 ## Pruefung mit avefi-validate
 
 Der Vertrag verlangt Pruefung mit `avefi-validate` oder unter direkter Nutzung
-derselben Validierungslogik. Der Container `efi-conv` installiert das Paket
+derselben Validierungslogik. Der Container `validate` installiert das Paket
 `avefi_schema[fast]` per pip aus dem Git-Repository und ruft `check_bytes` aus
 `avefi_validate` auf. Der Bericht ist der Vertrag selbst (Fassung 1.1); der
-Importer baut keine zweite Wahrheit nach. Der Verzeichnis- und Dienstname
-`efi-conv` ist geblieben, damit bestehende Konfigurationen gelten.
+Importer baut keine zweite Wahrheit nach. Verzeichnis, Compose-Dienst und
+Container heißen `validate`; die Prüfung selbst kommt aus `avefi_validate`.
 
 Gepinnt ist der gepushte Commit von av-efi-schema 0.7.0
 (`b638403d7637ba4b81d7f1e25c4ce1d3462b7253`). Ueber die Bauargumente
@@ -299,7 +299,7 @@ src/docs/handbuch/       Handreichung fuer Anwenderinnen (Stand PHP-Version, s. 
 ```
 
 `src/docs/handbuch/` beschreibt noch die PHP-Version: Es nennt drei Container statt
-fuenf, kennt weder den Worker noch den efi-conv-Dienst, nennt XLSX nicht unter
+fuenf, kennt weder den Worker noch den validate-Dienst, nennt XLSX nicht unter
 den Formaten und fuehrt eine PID-Registrierung auf, die es nicht gibt. Kapitel 1
 (Installation) ist neu gefasst und verweist auf `src/docs/deployment.md`. Fuer
 Betrieb und Technik gelten die Dateien unter `src/docs/`;

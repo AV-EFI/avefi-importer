@@ -300,7 +300,7 @@ function setFilter(value: Filter) {
                 {{ t('imports.issue.value', { value: issue.value }) }}
               </span>
               <!--
-                Was efi-conv selbst gesagt hat, unuebersetzt. Der Satz oben ist
+                Was avefi-validate selbst gesagt hat, unuebersetzt. Der Satz oben ist
                 unserer; wer mit dem Abnahmewerkzeug vergleicht, braucht dessen
                 Wortlaut.
               -->

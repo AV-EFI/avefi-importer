@@ -33,10 +33,10 @@ async function fehlerVon(url: string, timeoutMs = 2_000): Promise<unknown> {
   throw new Error('Aufruf ist unerwartet gelungen')
 }
 
-const altUrl = process.env.EFI_CONV_URL
+const altUrl = process.env.VALIDATE_URL
 afterEach(() => {
-  if (altUrl === undefined) delete process.env.EFI_CONV_URL
-  else process.env.EFI_CONV_URL = altUrl
+  if (altUrl === undefined) delete process.env.VALIDATE_URL
+  else process.env.VALIDATE_URL = altUrl
   vi.restoreAllMocks()
 })
 
@@ -66,7 +66,7 @@ describe('netzGrund', () => {
   })
 
   it('laesst eigene Meldungen ohne Ursache stehen', () => {
-    expect(netzGrund(new Error('efi-conv antwortete mit HTTP 502.'), 1_000)).toBe('efi-conv antwortete mit HTTP 502.')
+    expect(netzGrund(new Error('avefi-validate antwortete mit HTTP 502.'), 1_000)).toBe('avefi-validate antwortete mit HTTP 502.')
     expect(netzGrund('kaputt', 1_000)).toBe('kaputt')
   })
 
@@ -78,7 +78,7 @@ describe('netzGrund', () => {
 
 describe('Pruefbericht und Log bei unerreichbarem Dienst', () => {
   it('traegt die Ursache in die Warnung ein und schreibt die Adresse nur ins Log', async () => {
-    process.env.EFI_CONV_URL = `http://127.0.0.1:${await freierPort()}`
+    process.env.VALIDATE_URL = `http://127.0.0.1:${await freierPort()}`
     const log = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
     // Ein Aufruf prueft die ganze Lieferung; der Dienst ist nicht erreichbar.
@@ -90,13 +90,13 @@ describe('Pruefbericht und Log bei unerreichbarem Dienst', () => {
     expect(issue.detail).toContain('ECONNREFUSED')
     expect(issue.detail).not.toContain('127.0.0.1')
     const zeilen = log.mock.calls.map((c) => String(c[0]))
-    expect(zeilen.some((z) => z.startsWith(`[pruefung] ${process.env.EFI_CONV_URL}/report: `))).toBe(true)
+    expect(zeilen.some((z) => z.startsWith(`[pruefung] ${process.env.VALIDATE_URL}/report: `))).toBe(true)
   })
 })
 
 describe('pruefdienstStatus', () => {
   it('meldet einen unerreichbaren Dienst mit Grund, ohne zu werfen', async () => {
-    process.env.EFI_CONV_URL = `http://127.0.0.1:${await freierPort()}`
+    process.env.VALIDATE_URL = `http://127.0.0.1:${await freierPort()}`
     const status = await pruefdienstStatus(2_000)
     expect(status.erreichbar).toBe(false)
     if (!status.erreichbar) expect(status.grund).toContain('ECONNREFUSED')

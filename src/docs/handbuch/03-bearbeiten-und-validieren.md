@@ -123,7 +123,7 @@ verschiedenes Gewicht haben:
 
 | Herkunft | Wer prüft | Bedeutung |
 |---|---|---|
-| **AVefi-Schema** | der Dienst `efi-conv` (avefi-validate) | Verstoß gegen das Schema des Verbunds. |
+| **AVefi-Schema** | der Dienst `validate` (avefi-validate) | Verstoß gegen das Schema des Verbunds. |
 | **Satzübergreifend** | derselbe Dienst, über den ganzen Bestand | Eindeutigkeit der Kennungen, auflösbare Verweise, Exemplar je Manifestation. |
 | **Vollständigkeit** | diese Anwendung | Regeln, die über das Schema hinausgehen. |
 | **Konvertierung** | diese Anwendung | Beim Lesen und Umsetzen der Datei aufgefallen. |
@@ -265,7 +265,7 @@ Nummer einspringen.
 
 Der Prüfdienst war nicht erreichbar. Die Datei wurde erzeugt, aber nicht geprüft — der
 Bericht sagt in diesem Fall nichts über die Schemakonformität aus, auch wenn er sonst
-leer aussieht. Der Container `avefi_efi_conv` muss laufen; danach setzt
+leer aussieht. Der Container `avefi_validate` muss laufen; danach setzt
 **Neu konvertieren** die Prüfung erneut an.
 
 ## AVefi-Ausgabe & natives AVefi

@@ -8,7 +8,7 @@
  *     Datensaetze nennen, statt zu raten.
  *  2. Die Herkunftsangabe aus data_json bleibt erhalten — sie gehoert zur
  *     Nachvollziehbarkeit und darf durch eine Handbearbeitung nicht verschwinden.
- *  3. Geprueft wird beim Dienst efi-conv, nicht hier. Gespeichert wird trotzdem:
+ *  3. Geprueft wird beim Dienst avefi-validate, nicht hier. Gespeichert wird trotzdem:
  *     Ein Zwischenstand, der noch nicht schemakonform ist, muss sich sichern
  *     lassen, sonst geht Arbeit verloren. Die Beanstandungen kommen mit zurueck.
  */

@@ -126,7 +126,7 @@ export interface FieldHelp {
  *
  * Der Bericht mischt drei Quellen, und sie haben verschiedenes Gewicht:
  *
- *   schema        Das AVefi-Schema, geprueft im Dienst efi-conv.
+ *   schema        Das AVefi-Schema, geprueft im Dienst avefi-validate.
  *   crossref      Satzuebergreifende Regeln desselben Dienstes: Eindeutigkeit
  *                 der Kennungen, aufloesbare Verweise, Exemplar je Manifestation.
  *   completeness  Regeln DIESER Anwendung. Sie gehen ueber das Schema hinaus.
@@ -180,9 +180,9 @@ export interface ValidationIssue {
    */
   display?: Record<string, unknown>
   /**
-   * Wortlaut des Pruefwerkzeugs (Pydantic, jsonschema, efi-conv), unuebersetzt.
+   * Wortlaut des Pruefwerkzeugs (Pydantic, jsonschema, avefi-validate), unuebersetzt.
    * Die Oberflaeche baut den Satz aus `code` und `params` in ihrer Sprache und
-   * zeigt diesen Text daneben, damit erkennbar bleibt, was efi-conv gesagt hat.
+   * zeigt diesen Text daneben, damit erkennbar bleibt, was avefi-validate gesagt hat.
    */
   detail?: string
   /**
@@ -347,7 +347,7 @@ export interface ProfileSample {
   coverage?: Record<string, { filled: number; total: number }>
 }
 
-/** Der exportierte Profil-Dateikopf. Reines Importer-Artefakt, kein Austauschformat mit efi-conv. */
+/** Der exportierte Profil-Dateikopf. Reines Importer-Artefakt, kein Austauschformat mit avefi-validate. */
 export interface MappingProfileExport {
   origin: {
     application: 'avefi-importer'

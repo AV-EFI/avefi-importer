@@ -306,10 +306,10 @@
         "completeness": "Completeness",
         "konvertierung": "Conversion"
       },
-      "sourceLegend": "Where the finding comes from: “AVefi schema” are rules of the consortium — what the efi-conv service checks against the schema, plus the mandatory fields this application already checks in the mapping and on the finished record. “Across records” is checked by efi-conv across several records. “Completeness” are rules of this application that go beyond the schema and recommend what makes a record comparable with other holdings. “Conversion” was noticed while reading the file.",
+      "sourceLegend": "Where the finding comes from: “AVefi schema” are rules of the consortium — what the avefi-validate service checks against the schema, plus the mandatory fields this application already checks in the mapping and on the finished record. “Across records” is checked by avefi-validate across several records. “Completeness” are rules of this application that go beyond the schema and recommend what makes a record comparable with other holdings. “Conversion” was noticed while reading the file.",
       "wholeRecord": "the record",
       "detail": "Wording of the checking tool",
-      "detailHint": "Untranslated, as reported by efi-conv or the parser.",
+      "detailHint": "Untranslated, as reported by avefi-validate or the parser.",
       "tab": "tab"
     },
     "sheets": {

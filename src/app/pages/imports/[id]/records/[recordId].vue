@@ -8,7 +8,7 @@ import { recordsService } from '~/services/records'
  * Stellen sorgfaeltig, an denen sie den Testern begegnet ist.
  *
  * Was hier anders ist als im PHP-Stand:
- *  - Geprueft wird auf dem Server (efi-conv), nicht im Browser nachgebaut.
+ *  - Geprueft wird auf dem Server (avefi-validate), nicht im Browser nachgebaut.
  *  - Felder, die der Editor nicht anzeigt, bleiben beim Speichern erhalten.
  *  - Ein weiterer Titel wird nie von selbst zum Haupttitel.
  *  - Normdaten haengen als same_as an der Entitaet und ersetzen den Namen nie.

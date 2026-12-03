@@ -1,6 +1,6 @@
 """Tests fuer den Pruefdienst, im Container mit dem installierten Paket:
 
-    docker exec avefi_conv python -m unittest -v test_service
+    docker exec avefi_validate python -m unittest -v test_service
 
 Bewusst mit ``unittest`` aus der Standardbibliothek: Das Abbild soll fuer die
 Tests nichts nachinstallieren muessen.

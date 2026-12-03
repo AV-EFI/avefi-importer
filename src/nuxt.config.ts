@@ -26,7 +26,7 @@ export default defineNuxtConfig({
     dbUser: process.env.DB_USER || 'avefi',
     dbPass: process.env.DB_PASS || 'avefi',
     filesPath: process.env.FILES_PATH || '/mnt/files',
-    efiConvUrl: process.env.EFI_CONV_URL || 'http://efi-conv:8000',
+    validateUrl: process.env.VALIDATE_URL || 'http://validate:8000',
     sessionSecret: process.env.SESSION_SECRET || 'entwicklung-nur-lokal-aendern',
     // Einfacher Demo-Zugriffsschutz (Vertrag Paragraf 3: keine Benutzerverwaltung gefordert)
     demoPassword: process.env.DEMO_PASSWORD || '',
