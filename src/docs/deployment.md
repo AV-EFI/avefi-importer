@@ -48,8 +48,9 @@ Vorgabewerten. Deshalb steht es jetzt zusaetzlich im Programm.
 
 ## Voraussetzungen
 
-* Docker mit Compose-Plugin. Ohne Docker: Node ab 22.19.0 (`package.json`,
-  Feld `engines`; die Images benutzen Node 24) und PostgreSQL 16.
+* Docker mit Compose-Plugin. Ohne Docker: Node ab 22.22.3 oder 24.15+
+  (`package.json`, Feld `engines`; die Images benutzen Node 24) und
+  PostgreSQL 16.
 * Ausgehende HTTPS-Verbindungen beim **Bauen** des Pruefdienst-Sidecars: das
   Paket `avefi_schema[fast]` (samt `jsonschema-rs`) wird per pip aus dem
   Git-Repository geholt. Im laufenden Betrieb braucht der Dienst kein Netz mehr.

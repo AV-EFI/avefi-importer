@@ -29,8 +29,8 @@ PostgreSQL 16, Docker.
 
 ## Schnellstart
 
-Voraussetzung: Docker mit Compose-Plugin. Ohne Docker: Node ab 22.19.0
-(`package.json`, Feld `engines`) und PostgreSQL 16.
+Voraussetzung: Docker mit Compose-Plugin. Ohne Docker: Node ab 22.22.3
+(oder 24.15+; `package.json`, Feld `engines`) und PostgreSQL 16.
 
 ```bash
 cd src
