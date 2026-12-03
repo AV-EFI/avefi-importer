@@ -150,6 +150,21 @@ Zugabe. Statt still zu scheitern, sagt der Importer beim Hochladen im Klartext,
 was zu tun ist: in Excel oder LibreOffice als `.xlsx` speichern oder das
 gewuenschte Blatt als CSV ablegen.
 
+### tar-Override für `@mapbox/node-pre-gyp`
+
+`npm audit` meldet `tar` 7.x als verwundbar. Die Kette
+`nuxt` → `@nuxt/nitro-server` → `nitropack` → `@vercel/nft` →
+`@mapbox/node-pre-gyp` pinnt `tar` noch auf `^7.4.0`; ein reguläres
+Upgrade gibt es derzeit nicht. `src/package.json` hebt `tar` deshalb
+per `overrides` auf `^8.1.2`.
+
+Der Override ist auf `@mapbox/node-pre-gyp` begrenzt. Dessen
+`tar`-Aufrufe stecken in den CLI-Kommandos, die `@vercel/nft` nicht
+ausführt; `nft` nutzt nur `versioning`, `napi` und `find`. `tar` 8
+verlangt Node ab 22; Abbild und CI laufen mit Node 24. Sobald
+`@mapbox/node-pre-gyp` selbst `tar >=8.0.2` verlangt, kann der
+Override entfallen.
+
 ### Doppelte Signaturen in der Paderborner Testdatei
 
 Die Testdatei aus Paderborn (77 Datenzeilen) enthaelt zwei Signaturen doppelt:
