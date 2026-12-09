@@ -29,7 +29,7 @@
     "csv-parse": "^7.0.3",
     "fast-xml-parser": "^5.12.1",
     "nuxt": "^4.7.1",
-    "postgres": "^4.2.0",
+    "postgres": "^4.3.0",
     "sax": "^1.6.1",
     "tsx": "^4.23.15",
     "vue": "^3.5.47",
@@ -50,7 +50,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.1"
   },
   "overrides": {
     "@mapbox/node-pre-gyp": {
