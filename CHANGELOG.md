@@ -30,6 +30,20 @@ GitHub weiter.
 
 ---
 
+## 2026-12-11 — Dependabot: glob und minimatch (aus eigenem Antrieb)
+
+GitHub meldete beim Push vier mittlere Hinweise auf `main` (glob 13.0.7, minimatch 10.2.6).
+Keiner war hier ausnutzbar: glob kommt nur über `@vue/test-utils` (js-beautify) in die
+Tests, minimatch über js-beautify/editorconfig und über Nitros archiver (`readdir-glob`)
+ins Bauen. Nirgends erreicht ein Muster aus Nutzereingaben diese Pakete.
+
+Behoben über `overrides` in `src/package.json`: `minimatch` ^11.0.8, `glob` ^14.0.6. Für
+die Zweige 10.x und 13.x gibt es keine gepatchte Fassung. Der Baum ist danach kleiner,
+die eigenen Kopien unter `@vercel/nft` fallen weg. `npm audit`: 0 Funde; vitest 840
+bestanden, typecheck und `npm run build` ohne Fehler.
+
+---
+
 ## 2026-12-11 — Mit Muster zerlegen (Kick-off Werkvertrag Filmmuseum Düsseldorf)
 
 > **Zellen mit mehreren Angaben auf mehrere Felder verteilen** — Jasper Stratil im
