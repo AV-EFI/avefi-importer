@@ -73,7 +73,10 @@ async function submitInner() {
           </ul>
         </div>
 
-        <form class="login-form" autocomplete="on" @submit.prevent="submit">
+        <!-- method="post": Vor der Hydrierung ist das ein gewoehnliches HTML-Formular.
+             Ohne Angabe gaebe es per GET ab, und das Passwort stuende in der URL,
+             im Zugriffslog und im Verlauf (gefunden am 11.12.2026). -->
+        <form class="login-form" method="post" autocomplete="on" @submit.prevent="submit">
           <div>
             <span class="login-logo"><img src="/av-efi-logo.svg" alt="AV-EFI" width="150" height="58"></span>
             <h1 style="font-size:19px;margin-top:14px">{{ t('auth.heading') }}</h1>

@@ -136,6 +136,9 @@ describe('Saetze', () => {
         // `schema.violation` traegt im Vertrag nur keyword/expected; Feld,
         // Wert und Grenze liest der Dienst aus dem Dokument.
         if (code === 'schema.violation') for (const name of DISPLAY_KEYS) erlaubt.add(name)
+        // Den Sammelsatz baut der IssueCollector, nicht der Dienst: Er ersetzt
+        // die Kennung durch die Zahl `n` (types.ts, SAMMELSATZ).
+        if (key.endsWith('__sammel')) erlaubt.add('n')
         for (const match of satz.matchAll(/\{(\w+)\}/g)) {
           if (!erlaubt.has(match[1]!)) fehler.push(`${key}: {${match[1]}}`)
         }

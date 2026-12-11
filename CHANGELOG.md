@@ -30,6 +30,23 @@ GitHub weiter.
 
 ---
 
+## 2026-12-11 — Sammelmeldung „kein Exemplar“ und Passwortformulare (aus eigenem Antrieb)
+
+Beim Test des Zerlege-Assistenten (PR #61) aufgefallen:
+
+- **„Kein Exemplar“ stand wieder je Datensatz im Prüfbericht.** Seit der Umstellung auf
+  den Berichtsvertrag 1.1 (03.12.) heißt der Fall `record.dangling`; gebündelt wurde nur
+  der alte Code `no_items_associated`. Fünf Werke ohne Exemplar ergaben fünf einzelne
+  Fehler statt der Sammelmeldung aus #53. Jetzt wieder eine Meldung je Art, mit Zahl und
+  Zeilen. Der Hilfelink führt auf „Kein Exemplar zur Manifestation“ statt auf „Verweis
+  zeigt ins Leere“ (das ist `reference.unresolved`, und das bleibt einzeln).
+- **Anmelde- und Passwortformular schickten vor der Hydrierung per GET ab.** Wer klickte,
+  bevor Vue die Seite übernommen hatte, schickte E-Mail und Passwort in der URL; die steht
+  dann im Zugriffslog und im Browserverlauf. Beide Formulare haben jetzt `method="post"`,
+  ein Wächtertest (`src/tests/frontend/passwortformulare.test.ts`) hält das fest.
+
+---
+
 ## 2026-12-11 — Mit Muster zerlegen (Kick-off Werkvertrag Filmmuseum Düsseldorf)
 
 > **Zellen mit mehreren Angaben auf mehrere Felder verteilen** — Jasper Stratil im

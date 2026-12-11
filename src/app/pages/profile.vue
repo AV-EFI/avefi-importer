@@ -130,7 +130,8 @@ async function changePassword() {
         <div class="live-region" role="alert" aria-live="assertive">
           <div v-if="passwordError !== ''" class="ui-alert" style="margin-bottom:12px">{{ passwordError }}</div>
         </div>
-        <form class="stackform" autocomplete="off" @submit.prevent="changePassword">
+        <!-- method="post": siehe login.vue, vor der Hydrierung kein GET mit Passwort. -->
+        <form class="stackform" method="post" autocomplete="off" @submit.prevent="changePassword">
           <div class="field" style="width:100%">
             <label for="pf-cur">{{ t('admin.profile.current') }}</label>
             <input id="pf-cur" v-model="current" class="ui-input" type="password" required autocomplete="current-password">
