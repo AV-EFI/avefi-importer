@@ -791,8 +791,9 @@
       "regex": {
         "pattern": "Muster",
         "with": "Ersetzen durch",
-        "capture": "Nur diese Gruppe übernehmen",
-        "flags": "Zusatzangaben (i, g)"
+        "capture": "Nur diese Gruppe übernehmen (Nummer oder Name)",
+        "flags": "Zusatzangaben (i, g)",
+        "onNoMatch": "Wert passt nicht"
       },
       "prefix": {
         "value": "Text"
@@ -857,7 +858,7 @@
       "only": {
         "pattern": "Muster",
         "negate": "Umkehren: nur wenn das Muster NICHT passt",
-        "capture": "Nur diese Gruppe übernehmen",
+        "capture": "Nur diese Gruppe übernehmen (Nummer oder Name)",
         "flags": "Zusatzangaben (i)"
       },
       "strip_brackets": {
@@ -913,6 +914,12 @@
           "round": "runde ( )",
           "square": "eckige [ ]",
           "both": "runde und eckige"
+        }
+      },
+      "regex": {
+        "onNoMatch": {
+          "report": "je Zeile beanstanden",
+          "empty": "leer lassen, im Bericht zusammenfassen"
         }
       }
     },
@@ -1002,7 +1009,12 @@
       "work_no_title": "Keine Spalte führt auf „Werk › Titel › Haupttitel“. Ersatzweise wird der Titel der Manifestation oder des Exemplars übernommen.",
       "worktype_nowhere": "Keine Spalte führt auf „Werk › Werkart“. Das AVefi-Schema verlangt die Werkart am Werk, deshalb trägt die Konvertierung „Monographic“ ein — für jeden Datensatz dieses Bestands, ungeprüft. Wo das nicht stimmt, gehört eine Spalte auf „Werk › Werkart“ oder ein Festwert mit der richtigen Werkart in die Zuordnung.",
       "data_bracketTitleStrip": "{n} von {von} betrachteten Werten stehen in eckigen Klammern. Am Archivtitel sind die Klammern die Kennzeichnung der Quelldatei, nicht Teil des Namens. „Klammern abschneiden“ nimmt sie heraus; Werte ohne Klammern bleiben, wie sie sind.",
-      "target_formatAmbiguous": "„{wert}“ steht in mehreren Trägerklassen ({klassen}). In der Werteliste die Klasse wählen, etwa „Video:{wert}“."
+      "target_formatAmbiguous": "„{wert}“ steht in mehreren Trägerklassen ({klassen}). In der Werteliste die Klasse wählen, etwa „Video:{wert}“.",
+      "transform_patternNoMatch": "„{wert}“ passt nicht zum Muster {muster}; der Teil bleibt leer.",
+      "transform_unknownGroup": "Schritt {schritt}: Das Muster hat keine Gruppe „{gruppe}“ (vorhanden: {vorhanden}).",
+      "transform_riskyRegex": "Schritt {schritt}: Das Muster {muster} wiederholt eine Gruppe, in der schon etwas wiederholt wird. Bei Werten, die fast passen, kann das sehr lange rechnen. Besser die Wiederholung innen oder außen weglassen oder eine feste Anzahl angeben.",
+      "data_patternBalance": "Das Muster passt auf alle {zeilen} betrachteten Zeilen.",
+      "data_patternGap": "Das Muster passt auf {n} der {zeilen} betrachteten Zeilen. In {ohne} Zeilen bleibt der Teil leer, zum Beispiel in Zeile {beispiele}."
     },
     "versionView": {
       "crumb": "Version {n}",
@@ -1025,6 +1037,39 @@
       "viewVersion": "Version {n} ansehen",
       "hint": "Diese Ansicht zeigt das Profil in seiner heutigen Version {gezeigt}. Konvertiert wurde dieser Import mit Version {verwendet}.",
       "viewUsed": "Version {n} ansehen, mit der konvertiert wurde"
+    },
+    "pattern": {
+      "open": "Mit Muster zerlegen",
+      "openLabel": "Spalte „{column}“ mit einem Muster in mehrere Ziele zerlegen",
+      "openHint": "Für Zellen, in denen mehrere Angaben stehen, etwa „Regie: … / Kamera: …“.",
+      "title": "Spalte „{column}“ mit Muster zerlegen",
+      "intro": "Ein regulärer Ausdruck mit Gruppen. Jede Gruppe kann auf ein eigenes Ziel gehen. Benannte Gruppen wie {beispiel} lesen sich später leichter als Nummern.",
+      "patternLabel": "Muster",
+      "ignoreCase": "Groß- und Kleinschreibung egal",
+      "preHint": "Getestet werden die Werte nach den Konvertern für alle Ziele dieser Spalte.",
+      "test": "Testen",
+      "testing": "Wird geprüft …",
+      "bilanz": "Passt auf {n} von {von} Beispielwerten.",
+      "bilanzNone": "Passt auf keinen der {von} Beispielwerten.",
+      "noGroups": "Das Muster hat keine Gruppe. Klammern um die Teile setzen, die übernommen werden sollen.",
+      "risky": "Vorsicht: Das Muster wiederholt eine Gruppe, in der schon etwas wiederholt wird. Bei Werten, die fast passen, kann das sehr lange rechnen, deshalb wird es hier nicht an den Beispielen getestet. Die Gruppen lassen sich trotzdem zuordnen; besser ist ein Muster ohne verschachtelte Wiederholung.",
+      "invalid": "Das ist kein gültiger regulärer Ausdruck: {detail}",
+      "tableCaption": "Was jede Gruppe aus den Beispielwerten herauslöst",
+      "colValue": "Wert",
+      "noMatch": "passt nicht – bleibt leer",
+      "empty": "leer",
+      "groupsHeading": "Gruppen und Ziele",
+      "groupLabel": "Gruppe {gruppe}",
+      "targetFor": "Ziel im AVefi-Schema für Gruppe {gruppe}",
+      "skip": "Gruppen ohne Ziel werden nicht übernommen.",
+      "quiet": "Zeilen ohne Treffer nicht einzeln beanstanden, sondern im Prüfbericht zusammenfassen",
+      "apply": "{n} Zweige anlegen",
+      "applyOne": "1 Zweig anlegen",
+      "applyNone": "Zweige anlegen",
+      "cancel": "Abbrechen",
+      "close": "Schließen",
+      "done": "{n} Zweige für „{column}“ angelegt. Die Vorschau rechnet neu.",
+      "failed": "Das Muster konnte nicht geprüft werden."
     }
   }
 }

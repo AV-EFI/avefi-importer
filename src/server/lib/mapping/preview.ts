@@ -284,7 +284,8 @@ export function buildPreview(
     ...dedupeChecks(runtimeChecks),
     ...dataChecks(mapping, out),
     ...bracketTitleChecks(mapping, out),
-    ...branchBalance(mapping, evaluated)
+    ...branchBalance(mapping, evaluated),
+    ...musterBilanz(mapping, rows)
   ]
 
   return { columns: out, canonical, schema, evaluatedRows: indices.length, checks, coverage }
@@ -499,6 +500,67 @@ export function branchBalance(
           + 'nicht alle Werte ab.'
         : `Aufteilung der Spalte in den ${zeilen} betrachteten Zeilen: ${verteilung}. Jede davon `
           + 'wurde einem Zweig zugeordnet.'
+    })
+  }
+
+  return out
+}
+
+/** So viele Zeilen zaehlt die Musterbilanz hoechstens. */
+const MUSTER_BILANZ_ZEILEN = 2000
+
+/**
+ * Bilanz eines Musters, das Zeilen ohne Treffer leer laesst.
+ *
+ * Mit „leer lassen“ (onNoMatch: empty) meldet „Regulaerer Ausdruck“ eine
+ * nicht passende Zeile nicht mehr als Beanstandung. Bei einer Mischzelle,
+ * deren Teile nicht in jeder Zeile stehen, waere das je Zeile eine richtige
+ * und nutzlose Meldung. Wie bei „Nur wenn“ kommt die Sichtbarkeit dann als
+ * Summe: Auf wie viele Zeilen passt das Muster, und welche fallen heraus. Im
+ * Pruefbericht der Konvertierung steht dieselbe Auskunft als gebuendelter
+ * Hinweis mit allen Zeilennummern (IssueCollector).
+ *
+ * Anders als die Zweigbilanz zaehlt sie ueber alle Zeilen der Stichprobe,
+ * nicht nur ueber die drei Beispiele je Spalte. Die Beispiele sind die
+ * ersten verschiedenen Werte; eine Zeile, die nicht passt, steht oft weiter
+ * unten, und genau um die geht es. Gerechnet wird nur die Kette dieser
+ * Spalte, ohne Nachschlagedienste — fuer das Zerlegen eines Textes reicht das.
+ */
+export function musterBilanz(mapping: MappingJson, rows: readonly SourceRow[]): MappingCheck[] {
+  const out: MappingCheck[] = []
+
+  for (const [col, spec] of Object.entries(mapping.columns ?? {})) {
+    if (typeof spec !== 'object' || spec === null || spec.ignore === true) continue
+    const pre = Array.isArray(spec.pre) ? spec.pre : []
+    const leise = (k: readonly TransformStep[]) => k.some((st) => canonicalOp(String(st?.op ?? '')) === 'regex'
+      && String(st?.onNoMatch ?? '') === 'empty')
+    const ketten = (spec.targets ?? [])
+      .map((b) => [...pre, ...(Array.isArray(b.post) ? b.post : [])])
+      .filter(leise)
+    if (ketten.length === 0) continue
+
+    let zeilen = 0
+    const ohne: number[] = []
+    rows.slice(0, MUSTER_BILANZ_ZEILEN).forEach((row, idx) => {
+      const raw = String(row[col] ?? '')
+      if (raw.trim() === '') return
+      zeilen++
+      const passtNicht = ketten.some((k) => runChain(k, raw, { row }).errors
+        .some((e) => e.code === 'transform.patternNoMatch'))
+      if (passtNicht) ohne.push(idx + 1)
+    })
+    if (zeilen === 0) continue
+
+    const beispiele = ohne.slice(0, 5).join(', ')
+    out.push({
+      severity: ohne.length > 0 ? 'warning' : 'info',
+      code: ohne.length > 0 ? 'data.patternGap' : 'data.patternBalance',
+      sourceField: col,
+      params: { n: zeilen - ohne.length, zeilen, ohne: ohne.length, beispiele },
+      message: ohne.length > 0
+        ? `Das Muster passt auf ${zeilen - ohne.length} der ${zeilen} Zeilen. In ${ohne.length} `
+          + `Zeilen bleibt der Teil leer, zum Beispiel in Zeile ${beispiele}.`
+        : `Das Muster passt auf alle ${zeilen} Zeilen.`
     })
   }
 

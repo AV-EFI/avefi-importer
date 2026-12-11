@@ -113,6 +113,37 @@ sein eigenes Ziel. Unter jedem Zweig steht, was für die erste Beispielzeile dab
 herauskommt. In der zusammengeklappten Zeile erscheinen die Ziele als Kürzel, bei mehr
 als einem zusätzlich die Zahl der Zweige.
 
+### Eine Zelle mit mehreren Angaben zerlegen
+
+Manche Lieferungen schreiben mehrere Angaben in eine Zelle, etwa
+„Regie: Fritz Lang / Kamera: Karl Freund“. Unter den Zweigen einer Spalte steht dafür
+*„Mit Muster zerlegen“*. Der Assistent fragt nach einem regulären Ausdruck mit Gruppen:
+
+```
+^Regie: (?<regie>[^/]+?)\s*(?:/\s*Kamera: (?<kamera>.+))?$
+```
+
+Benannte Gruppen wie `(?<regie>…)` lesen sich später leichter als Nummern; nummerierte
+Gruppen gehen auch. Schon beim Tippen zeigt eine Tabelle, was jede Gruppe aus den Werten
+der Spalte herauslöst, und darüber, auf wie viele Werte das Muster passt. Jede Gruppe
+bekommt dann ein Ziel; Gruppen ohne Ziel werden nicht übernommen. *„Zweige anlegen“*
+legt je Gruppe einen gewöhnlichen Zweig mit dem Konverter *„Regulärer Ausdruck“* an.
+Bestehende Zweige bleiben stehen, und die neuen lassen sich danach wie jeden anderen
+bearbeiten.
+
+Nicht jede Zeile hat jeden Teil. Die angelegten Konverter stehen deshalb auf
+*„Wert passt nicht: leer lassen, im Bericht zusammenfassen“*: Eine Zeile ohne Treffer
+bleibt in diesem Ziel leer und wird nicht einzeln beanstandet. Der Editor zeigt unter
+*Prüfung*, auf wie viele Zeilen der Stichprobe das Muster passt und welche herausfallen,
+und der Prüfbericht der Konvertierung fasst die Zeilen ohne Treffer in einem Hinweis
+mit allen Zeilennummern zusammen. Wer jede Zeile ohne Treffer als Beanstandung sehen
+will, nimmt im Assistenten das Häkchen heraus oder stellt die Option am Konverter um.
+
+Ein Muster, das eine Gruppe mit einer Wiederholung noch einmal wiederholt, etwa
+`(a+)+`, kann bei Werten, die fast passen, sehr lange rechnen. Der Editor warnt davor,
+und der Assistent testet ein solches Muster nicht an den Beispielen. Ebenso meldet der
+Editor eine Gruppe, die es im Muster nicht gibt, statt still einen leeren Wert zu liefern.
+
 ### Titel in eckigen Klammern
 
 Viele Häuser kennzeichnen in ihren Tabellen mit eckigen Klammern, dass ein Titel nicht

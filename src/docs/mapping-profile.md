@@ -200,12 +200,23 @@ Einfacher Textersatz, kein regulaerer Ausdruck. Ersetzt alle Vorkommen.
 
 | `op` | herein → heraus | Parameter |
 |---|---|---|
-| `regex` | any → gleich | `pattern` (Pflicht), `with`, `capture`, `flags` |
+| `regex` | any → gleich | `pattern` (Pflicht), `with`, `capture`, `flags`, `onNoMatch` |
 
 Zwei Betriebsarten. Ohne `capture` wird ersetzt, mit `capture` wird
-herausgeloest — dann liefert die Operation genau die angegebene Klammergruppe,
-und ein nicht passender Wert wird beanstandet. `flags` versteht `i`
-(Gross/Klein egal) und `g` (alle Vorkommen); `u` ist immer gesetzt.
+herausgeloest — dann liefert die Operation genau die angegebene Klammergruppe.
+`capture` ist eine Nummer (`1`, auch als Text `"1"`) oder der Name einer
+benannten Gruppe (`(?<regie>…)` → `"regie"`). Eine Gruppe, die es im Muster
+nicht gibt, beanstandet die Pruefung des Profils (`transform.unknownGroup`).
+`flags` versteht `i` (Gross/Klein egal) und `g` (alle Vorkommen); `u` ist
+immer gesetzt.
+
+`onNoMatch` regelt beim Herausloesen, was mit einem nicht passenden Wert
+geschieht: `report` (Vorgabe, auch wenn die Angabe fehlt) beanstandet ihn je
+Zeile (`transform.noMatch`), `empty` laesst ihn leer und meldet nur einen
+Hinweis (`transform.patternNoMatch`, Gewicht `info`), den der Pruefbericht je
+Spalte zu einem Eintrag mit allen Zeilen buendelt. Diese Form legt der
+Assistent „Mit Muster zerlegen“ an. Ein Muster mit verschachtelter
+Wiederholung wie `(a+)+` meldet die Pruefung als `transform.riskyRegex`.
 
 ```jsonc
 // Ersetzen: mehrfache Leerzeichen zusammenziehen
@@ -213,11 +224,15 @@ und ein nicht passender Wert wird beanstandet. `flags` versteht `i`
 
 // Herausloesen: Jahreszahl aus "Deutschland 1935 (Erstauff.)"
 { "op": "regex", "pattern": "(\\d{4})", "capture": 1 }   // -> "1935"
+
+// Zerlegen: Kamera aus "Regie: Fritz Lang / Kamera: Karl Freund", fehlt sie, bleibt es leer
+{ "op": "regex", "pattern": "^Regie: (?<regie>[^/]+?)\\s*(?:/\\s*Kamera: (?<kamera>.+))?$",
+  "capture": "kamera", "onNoMatch": "empty" }
 ```
 
 | `op` | herein → heraus | Parameter |
 |---|---|---|
-| `only` | any → gleich | `pattern` (Pflicht), `negate`, `capture`, `flags` |
+| `only` | any → gleich | `pattern` (Pflicht), `negate`, `capture` (Nummer oder Name), `flags` |
 
 Der Waechter. Er laesst den Wert durch oder macht ihn leer — und weil leere
 Ergebnisse ohnehin wegfallen, waehlt er damit einen Zweig aus. Mit `negate`

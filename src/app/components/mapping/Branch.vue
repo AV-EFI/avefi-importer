@@ -10,12 +10,13 @@
  * Unter jedem Zweig steht das Ergebnis GENAU DIESES Zweigs auf denselben
  * Beispielzeilen wie in der Tabelle daneben.
  */
-import type { ColumnMapping } from '#shared/types/domain'
+import type { ColumnMapping, TargetBinding } from '#shared/types/domain'
 import type {
   AuthorityRequest, AuthorityValue, EditorTarget, MappingCheck, PreviewExample, TransformOpMeta, TransformStep
 } from './types'
 import MappingChain from './Chain.vue'
 import MappingTargetSelect from './TargetSelect.vue'
+import MappingPatternSplit from './PatternSplit.vue'
 
 const props = defineProps<{
   column: string
@@ -122,6 +123,29 @@ function addTarget() {
   if (!Array.isArray(props.spec.targets)) props.spec.targets = []
   props.spec.targets.push({ target: '', post: [] })
   focusInBranch(props.spec.targets.length - 1, 'input[role="combobox"]')
+  emit('change')
+}
+
+/* ------------------------------------------------------- Muster zerlegen */
+
+const zerlegenOffen = ref(false)
+const zerlegtMeldung = ref('')
+
+/** Die Werte, an denen der Assistent testet: der Wertevorrat der Spalte. */
+const zerlegeWerte = computed(() => props.values.map((v) => v.value).filter((v) => v.trim() !== ''))
+
+/**
+ * Die Zweige des Assistenten anhaengen. Bestehende Zweige bleiben stehen —
+ * wer schon etwas zugeordnet hat, verliert es nicht durch ein Muster.
+ */
+function zerlegtAnlegen(bindings: TargetBinding[]) {
+  zerlegenOffen.value = false
+  props.spec.ignore = false
+  if (!Array.isArray(props.spec.targets)) props.spec.targets = []
+  const erster = props.spec.targets.length
+  props.spec.targets.push(...bindings)
+  zerlegtMeldung.value = t('mapping.pattern.done', { n: bindings.length, column: props.column })
+  focusInBranch(erster, 'input[role="combobox"]')
   emit('change')
 }
 
@@ -382,7 +406,17 @@ function authorityOpen(i: number): number {
           <span aria-hidden="true">+</span> {{ t('mapping.branch.add') }}
         </button>
         <p class="note" style="margin-top:6px">{{ t('mapping.branch.addHint') }}</p>
+        <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px"
+                :aria-label="t('mapping.pattern.openLabel', { column })" @click="zerlegenOffen = true">
+          <span aria-hidden="true">✂</span> {{ t('mapping.pattern.open') }}
+        </button>
+        <p class="note" style="margin-top:6px">{{ t('mapping.pattern.openHint') }}</p>
+        <p class="sr-only" role="status" aria-live="polite">{{ zerlegtMeldung }}</p>
       </div>
     </div>
+
+    <MappingPatternSplit :open="zerlegenOffen" :column="column" :values="zerlegeWerte" :pre="preChain()"
+                         :targets="targets" :id-base="idBase" @close="zerlegenOffen = false"
+                         @apply="zerlegtAnlegen" />
   </div>
 </template>

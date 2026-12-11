@@ -110,8 +110,15 @@ export class ProfileRun {
 export function kettenMeldungen(cells: Record<string, CellResult>, rowNumber: number): ValidationIssue[] {
   const out: ValidationIssue[] = []
   for (const [spalte, cell] of Object.entries(cells)) {
+    // Dieselbe Meldung aus mehreren Zweigen einer Zelle ist ein Befund. Sonst
+    // zaehlte eine mit Muster in drei Ziele zerlegte Spalte jede nicht
+    // passende Zeile dreimal, und der Bericht nennte die dreifache Zeilenzahl.
+    const gesehen = new Set<string>()
     for (const e of cell.errors) {
       if (!e.code.startsWith('transform.')) continue
+      const schluessel = `${e.code}|${JSON.stringify(e.params ?? {})}`
+      if (gesehen.has(schluessel)) continue
+      gesehen.add(schluessel)
       const wert = e.params?.['wert']
       out.push({
         severity: e.severity ?? 'warning',

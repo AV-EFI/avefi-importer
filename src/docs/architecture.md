@@ -241,6 +241,7 @@ erreichbar.
 | GET | `/api/mappings` | Alle Profile, eigene zuerst. |
 | POST | `/api/mappings` | Exportiertes Profil einlesen. |
 | POST | `/api/mappings/new?name=<Dateiname>` | Profil aus einer Beispieldatei anlegen, ohne Import. |
+| POST | `/api/mappings/pattern` | Zerlege-Assistent: was die Gruppen eines Musters aus Beispielwerten herausloesen. Haengt an keinem Profil. |
 | GET | `/api/mappings/:id` | Ein Profil mit Versionsverlauf. |
 | PATCH | `/api/mappings/:id` | Umbenennen. Erzeugt keine neue Version. |
 | DELETE | `/api/mappings/:id` | Loeschen. Bereits konvertierte Importe bleiben unveraendert. |

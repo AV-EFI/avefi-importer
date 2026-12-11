@@ -791,8 +791,9 @@
       "regex": {
         "pattern": "Pattern",
         "with": "Replace with",
-        "capture": "Take this group only",
-        "flags": "Flags (i, g)"
+        "capture": "Only take this group (number or name)",
+        "flags": "Flags (i, g)",
+        "onNoMatch": "Value does not match"
       },
       "prefix": {
         "value": "Text"
@@ -857,7 +858,7 @@
       "only": {
         "pattern": "Pattern",
         "negate": "Invert: only if the pattern does NOT match",
-        "capture": "Keep only this group",
+        "capture": "Only take this group (number or name)",
         "flags": "Options (i)"
       },
       "strip_brackets": {
@@ -913,6 +914,12 @@
           "round": "round ( )",
           "square": "square [ ]",
           "both": "round and square"
+        }
+      },
+      "regex": {
+        "onNoMatch": {
+          "report": "report each row",
+          "empty": "leave empty, summarise in the report"
         }
       }
     },
@@ -1002,7 +1009,12 @@
       "work_no_title": "No column leads to “Work › Titles › Main title”. The title of the manifestation or item is used instead.",
       "worktype_nowhere": "No column leads to “Work › Work type”. The AVefi schema requires the work type at the work, so the conversion enters “Monographic” — for every record of this holding, unchecked. Where that is wrong, map a column to “Work › Work type” or add a fixed value with the correct type.",
       "data_bracketTitleStrip": "{n} of {von} sampled values are enclosed in square brackets. On the archive title the brackets mark the source file and are not part of the name. “Cut off brackets” removes them; values without brackets stay as they are.",
-      "target_formatAmbiguous": "“{wert}” belongs to several carrier classes ({klassen}). Choose the class in the value list, for example “Video:{wert}”."
+      "target_formatAmbiguous": "“{wert}” belongs to several carrier classes ({klassen}). Choose the class in the value list, for example “Video:{wert}”.",
+      "transform_patternNoMatch": "“{wert}” does not match the pattern {muster}; this part stays empty.",
+      "transform_unknownGroup": "Step {schritt}: the pattern has no group “{gruppe}” (available: {vorhanden}).",
+      "transform_riskyRegex": "Step {schritt}: the pattern {muster} repeats a group that already contains a repetition. Values that almost match can take a very long time. Drop the inner or outer repetition, or use a fixed count.",
+      "data_patternBalance": "The pattern matches all {zeilen} rows examined.",
+      "data_patternGap": "The pattern matches {n} of the {zeilen} rows examined. In {ohne} rows the part stays empty, for example in row {beispiele}."
     },
     "versionView": {
       "crumb": "Version {n}",
@@ -1025,6 +1037,39 @@
       "viewVersion": "View version {n}",
       "hint": "This view shows the profile in its current version {gezeigt}. This import was converted with version {verwendet}.",
       "viewUsed": "View version {n}, the one used for the conversion"
+    },
+    "pattern": {
+      "open": "Split with a pattern",
+      "openLabel": "Split column “{column}” into several targets with a pattern",
+      "openHint": "For cells that hold several facts, such as “Director: … / Camera: …”.",
+      "title": "Split column “{column}” with a pattern",
+      "intro": "A regular expression with groups. Each group can go to a target of its own. Named groups such as {beispiel} read more easily later than numbers.",
+      "patternLabel": "Pattern",
+      "ignoreCase": "Ignore upper and lower case",
+      "preHint": "Testing uses the values after the converters for all targets of this column.",
+      "test": "Test",
+      "testing": "Checking …",
+      "bilanz": "Matches {n} of {von} sample values.",
+      "bilanzNone": "Matches none of the {von} sample values.",
+      "noGroups": "The pattern has no group. Put parentheses around the parts you want to keep.",
+      "risky": "Careful: the pattern repeats a group that already contains a repetition. Values that almost match can take a very long time, so it is not tested against the samples here. You can still assign the groups, but a pattern without nested repetition is better.",
+      "invalid": "This is not a valid regular expression: {detail}",
+      "tableCaption": "What each group extracts from the sample values",
+      "colValue": "Value",
+      "noMatch": "no match – stays empty",
+      "empty": "empty",
+      "groupsHeading": "Groups and targets",
+      "groupLabel": "Group {gruppe}",
+      "targetFor": "Target in the AVefi schema for group {gruppe}",
+      "skip": "Groups without a target are not used.",
+      "quiet": "Do not report rows without a match one by one; summarise them in the validation report",
+      "apply": "Create {n} branches",
+      "applyOne": "Create 1 branch",
+      "applyNone": "Create branches",
+      "cancel": "Cancel",
+      "close": "Close",
+      "done": "{n} branches created for “{column}”. The preview is being recalculated.",
+      "failed": "The pattern could not be checked."
     }
   }
 }

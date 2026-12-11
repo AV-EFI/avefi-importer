@@ -30,6 +30,45 @@ GitHub weiter.
 
 ---
 
+## 2026-12-11 — Mit Muster zerlegen (Kick-off Werkvertrag Filmmuseum Düsseldorf)
+
+> **Zellen mit mehreren Angaben auf mehrere Felder verteilen** — Jasper Stratil im
+> Kick-off am 11.12.2026, anhand neuer Testdaten des Weltkulturen Museums Frankfurt
+> (Semikolon-CSV, in einzelnen Spalten mehrere Angaben).
+
+Das Datenmodell konnte das schon: je Ziel ein Zweig mit „Regulärer Ausdruck“ und einer
+Gruppe. Praktisch musste man aber dasselbe Muster in jeden Zweig tippen, Gruppen nur
+über ihre Nummer ansprechen, und jede Zeile ohne Treffer wurde beanstandet. Neu:
+
+- **Assistent „Mit Muster zerlegen“** an jeder Spalte des Editors. Muster einmal
+  eingeben, an den Werten der Spalte testen (gerechnet auf dem Server mit demselben
+  Schritt, den der Assistent anlegt: `POST /api/mappings/pattern`), je Gruppe ein Ziel
+  wählen. Angelegt werden gewöhnliche Zweige; das Profilformat bleibt gleich.
+- **Benannte Gruppen** in „Regulärer Ausdruck“ und „Nur wenn“ (`capture: "regie"`).
+  Nummern gelten weiter, auch als Text.
+- **„Wert passt nicht: leer lassen“** (`onNoMatch: "empty"`) statt einer Beanstandung je
+  Zeile. Sichtbar bleibt es als Bilanz: im Editor „passt auf n von m Zeilen“ über die
+  ganze Stichprobe, im Prüfbericht ein gebündelter Hinweis mit allen Zeilennummern.
+  Ohne Angabe bleibt es wie bisher.
+- Dieselbe Kettenmeldung aus mehreren Zweigen einer Zelle zählt im Prüfbericht einmal.
+  Vorher hätte eine in drei Ziele zerlegte Spalte jede nicht passende Zeile dreifach
+  gezählt.
+
+Aus eigenem Antrieb, beim Durchsehen des Konverters gefunden:
+
+- Eine Gruppennummer, die es im Muster nicht gibt, lieferte still einen leeren Wert.
+  Die Prüfung des Profils meldet jetzt `transform.unknownGroup`.
+- Muster laufen ohne Zeitlimit; JavaScript kann einen laufenden regulären Ausdruck
+  nicht abbrechen. Muster mit verschachtelter Wiederholung wie `(a+)+` meldet die
+  Prüfung als `transform.riskyRegex`, und der Assistent führt sie nicht aus (er läuft
+  im Webprozess). Das ist eine Heuristik; ausgeschlossen ist katastrophales
+  Zurücksetzen damit nicht.
+
+Offen geblieben: Getestet ist mit ausgedachten Beispielzeilen, nicht mit der
+Frankfurter Datei. Die lag bei Redaktionsschluss nicht im System.
+
+---
+
 ## 2026-12-03 — Prüfdienst auf den Berichtsvertrag 1.1 umgestellt (aus eigenem Antrieb)
 
 Der bisherige Prüfdienst `efi-conv` hat die Prüfung selbst nachgebaut: Er lud
