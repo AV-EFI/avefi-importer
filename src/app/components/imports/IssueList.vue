@@ -107,7 +107,9 @@ const HANDBUCH: Record<string, string> = {
   record_unparseable: '03-bearbeiten-und-validieren#avefi-validate-kann-den-datensatz-nicht-laden',
   record_missing_identifier: '03-bearbeiten-und-validieren#kennung-fehlt',
   reference_unresolved: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
-  record_dangling: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
+  // Kein Exemplar und kein Verweis darauf: der Fall „Kein Exemplar“, nicht
+  // „Verweis zeigt ins Leere“ (das ist reference.unresolved).
+  record_dangling: '03-bearbeiten-und-validieren#kein-exemplar-zur-manifestation',
   record_depends_on_invalid: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
   reference_cycle: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
   analytic_parent_without_items: '03-bearbeiten-und-validieren#kein-exemplar-zur-manifestation',

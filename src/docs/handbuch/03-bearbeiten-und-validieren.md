@@ -180,7 +180,9 @@ Manifestation. AVefi verlangt beides, sonst wird die Lieferung abgelehnt. Meist 
 der Zuordnung das Ziel für die Exemplarkennung, die Datei enthält gar keine Angaben zu
 Manifestation und Exemplar, oder die Werkbildung fasst Zeilen so zusammen, dass die
 Exemplare verlorengehen. Betrifft es viele Datensätze, steht die Meldung im Prüfbericht
-einmal, mit der Zahl und den betroffenen Zeilen.
+einmal, mit der Zahl und den betroffenen Zeilen. Im Bericht von avefi-validate
+(Berichtsvertrag 1.1) heißt der Fall `record.dangling`: ein Datensatz ohne Exemplar, auf
+den auch kein anderer Datensatz der Lieferung verweist.
 
 ### Normdatentreffer ist mehrdeutig
 

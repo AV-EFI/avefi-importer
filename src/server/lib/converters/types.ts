@@ -130,15 +130,22 @@ export type { AvefiNode }
  * anderer, und ein Sammeleintrag zeigte nur den ersten. Ebenso nicht
  * `identifier_not_unique` und `dangling_reference`: Jede dieser Meldungen
  * nennt ein anderes Paar, und genau das ist die Auskunft.
+ *
+ * `record.dangling` ist seit dem Berichtsvertrag 1.1 (avefi-validate, PR #59)
+ * der Nachfolger von `no_items_associated`: ein Werk oder eine Manifestation
+ * ohne Exemplar, auf das nichts in der Lieferung verweist. Bis zum 11.12.2026
+ * fehlte der neue Code hier, und die Sammelmeldung aus #53 zerfiel wieder in
+ * eine Zeile je Datensatz. Verweise, die ins Leere zeigen, heissen im Vertrag
+ * `reference.unresolved` und bleiben einzeln.
  */
-const BUENDEL_CODES = new Set(['record.workTypeDefaulted', 'no_items_associated'])
+const BUENDEL_CODES = new Set(['record.workTypeDefaulted', 'no_items_associated', 'record.dangling'])
 
 /**
  * Sammeleintraege, deren Einzelsatz ein Objekt nennt („Zu avefi:WorkVariant
  * …r1_work gehoert kein Exemplar“). Gebuendelt waere der Satz falsch; sie
  * bekommen `kind: 'sammel'` und damit einen eigenen Satz in der Oberflaeche.
  */
-const SAMMELSATZ = new Set(['no_items_associated'])
+const SAMMELSATZ = new Set(['no_items_associated', 'record.dangling'])
 
 /** So viele Zeilennummern nimmt ein Sammeleintrag hoechstens auf. */
 const MAX_ZEILEN = 2000
@@ -246,7 +253,9 @@ export class IssueCollector {
         // Der Einzelsatz nennt ein Objekt; der Sammelsatz nennt die Zahl.
         // Den Wert des ersten Objekts weglassen, sonst stuende er fuer alle.
         const { value: _erster, ...rest } = issue
+        // `key` im alten Vertrag, `identifier` im Berichtsvertrag 1.1.
         delete params['key']
+        delete params['identifier']
         out.push({
           ...rest,
           params: { ...params, kind: 'sammel', n: count },
