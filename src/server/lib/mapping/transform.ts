@@ -25,6 +25,10 @@ import type { TransformOp, TransformStep } from '#shared/types/domain'
 import { meldung } from './meldungen.js'
 import { toIsoDate } from './isodate.js'
 import type { MappingMessage } from '#shared/types/domain'
+import {
+  gruppeAus, gruppenDes, gruppenText, gruppeVorhanden, istGruppeAngegeben, kompiliere, musterFlags,
+  riskantesMuster
+} from './muster.js'
 import type { SourceRow } from './header.js'
 import type { SchemaModel } from './schema-model.js'
 
@@ -184,8 +188,16 @@ export const TRANSFORM_CATALOG: Record<string, TransformOpMeta> = {
     params: [
       P('pattern', 'Muster', 'text'),
       P('with', 'Ersetzen durch', 'text', { optional: true }),
-      P('capture', 'Nur diese Gruppe uebernehmen', 'int', { optional: true }),
-      P('flags', 'Zusatzangaben (i, g)', 'text', { optional: true })
+      // Nummer oder Name einer Gruppe. Bis zum 11.12.2026 nur eine Nummer
+      // ('int'); gespeicherte Zahlen gelten unveraendert weiter.
+      P('capture', 'Nur diese Gruppe uebernehmen (Nummer oder Name)', 'text', { optional: true }),
+      P('flags', 'Zusatzangaben (i, g)', 'text', { optional: true }),
+      // Nur beim Herausloesen von Bedeutung. Fehlt die Angabe, wird beanstandet
+      // wie bisher — alte Profile verhalten sich unveraendert.
+      P('onNoMatch', 'Wert passt nicht', 'choice', {
+        optional: true,
+        choices: { report: 'je Zeile beanstanden', empty: 'leer lassen, im Bericht zusammenfassen' }
+      })
     ]
   },
   only: {
@@ -193,7 +205,7 @@ export const TRANSFORM_CATALOG: Record<string, TransformOpMeta> = {
     params: [
       P('pattern', 'Muster', 'text'),
       P('negate', 'Umkehren: nur wenn das Muster NICHT passt', 'bool', { optional: true }),
-      P('capture', 'Nur diese Gruppe uebernehmen', 'int', { optional: true }),
+      P('capture', 'Nur diese Gruppe uebernehmen (Nummer oder Name)', 'text', { optional: true }),
       P('flags', 'Zusatzangaben (i)', 'text', { optional: true })
     ]
   },
@@ -383,6 +395,20 @@ export function chainType(chain: readonly TransformStep[], inputType: ChainType 
     if (canonicalOp(op) === 'only' && step['negate'] === true
       && step['capture'] !== undefined && step['capture'] !== null && step['capture'] !== '') {
       errors.push(meldung('transform.onlyNegateCapture', { schritt: i + 1 }))
+    }
+    const kanon = canonicalOp(op)
+    if (kanon === 'regex' || kanon === 'only') {
+      const pattern = typeof step['pattern'] === 'string' ? step['pattern'] : ''
+      if (pattern !== '') {
+        const gruppen = gruppenDes(pattern, musterFlags(String(step['flags'] ?? ''), false))
+        // Ein ungueltiges Muster meldet die Ausfuehrung (transform.badRegex).
+        if (gruppen !== null && istGruppeAngegeben(step['capture']) && !gruppeVorhanden(gruppen, step['capture'])) {
+          errors.push(meldung('transform.unknownGroup', {
+            schritt: i + 1, gruppe: String(step['capture']).trim(), vorhanden: gruppenText(gruppen)
+          }))
+        }
+        if (riskantesMuster(pattern)) errors.push(meldung('transform.riskyRegex', { schritt: i + 1, muster: pattern }))
+      }
     }
     if (meta.out !== 'same') t = meta.out
   })
@@ -611,24 +637,33 @@ function apply(
       const pattern = paramStr(p, 'pattern')
       if (pattern === '') return value
       const rawFlags = paramStr(p, 'flags')
-      const flags = 'u' + (rawFlags.includes('i') ? 'i' : '') + (rawFlags.includes('g') ? 'g' : '')
-      let re: RegExp
-      try {
-        re = new RegExp(pattern, flags)
-      } catch {
+      const re = kompiliere(pattern, musterFlags(rawFlags, true))
+      if (re === null) {
         errors.push(meldung('transform.badRegex', { muster: pattern }))
         return value
       }
       const s = str(value)
       const capture = param(p, 'capture')
-      if (capture !== undefined && capture !== null && capture !== '') {
+      if (istGruppeAngegeben(capture)) {
         // Herausloesen statt ersetzen — Nachfolger der alten Operation "year".
-        const m = s.match(new RegExp(pattern, flags.replace('g', '')))
+        // Ohne g: Ein globales Muster liefert bei match() die Liste aller
+        // Treffer statt der Gruppen.
+        const m = s.match(kompiliere(pattern, musterFlags(rawFlags, false))!)
         if (m === null) {
-          if (s.trim() !== '') errors.push(meldung('transform.noMatch', { wert: s, muster: pattern }))
+          if (s.trim() !== '') {
+            // „leer lassen“: Die Zeile hat diesen Teil eben nicht. Eine
+            // Meldung je Zeile waere bei einer Mischzelle mit optionalen
+            // Teilen Rauschen; als Hinweis gebuendelt steht im Pruefbericht
+            // trotzdem, wie viele Zeilen und welche nicht gepasst haben.
+            if (paramStr(p, 'onNoMatch') === 'empty') {
+              errors.push({ ...meldung('transform.patternNoMatch', { wert: s, muster: pattern }), severity: 'info' })
+            } else {
+              errors.push(meldung('transform.noMatch', { wert: s, muster: pattern }))
+            }
+          }
           return ''
         }
-        return m[paramInt(p, 'capture', 0)] ?? ''
+        return gruppeAus(m, capture)
       }
       return s.replace(re, paramStr(p, 'with'))
     }
@@ -655,11 +690,8 @@ function apply(
       // Kein g: Hier wird geprueft, nicht ersetzt. Ein globales Muster traegt
       // ausserdem lastIndex mit sich herum und liefert beim zweiten Aufruf ein
       // anderes Ergebnis als beim ersten.
-      const flags = 'u' + (rawFlags.includes('i') ? 'i' : '')
-      let re: RegExp
-      try {
-        re = new RegExp(pattern, flags)
-      } catch {
+      const re = kompiliere(pattern, musterFlags(rawFlags, false))
+      if (re === null) {
         errors.push(meldung('transform.badRegex', { muster: pattern }))
         return value
       }
@@ -671,9 +703,7 @@ function apply(
       if (paramBool(p, 'negate')) return treffer === null ? s : ''
       if (treffer === null) return ''
       const capture = param(p, 'capture')
-      if (capture !== undefined && capture !== null && capture !== '') {
-        return treffer[paramInt(p, 'capture', 0)] ?? ''
-      }
+      if (istGruppeAngegeben(capture)) return gruppeAus(treffer, capture)
       return s
     }
 

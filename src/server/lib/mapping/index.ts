@@ -147,6 +147,11 @@ export type {
   RunTally
 } from './runner.js'
 
+/* ------------------------------------------------------ Muster zerlegen */
+export { gruppenDes, riskantesMuster } from './muster.js'
+export { musterGruppen, musterTest, zerlegeSchritt, MUSTER_LAENGE, MUSTER_TEST_WERTE } from './musterTest.js'
+export type { MusterGruppe, MusterTestErgebnis, MusterTestZeile } from './musterTest.js'
+
 /* ------------------------------------------------------------- Vorschau */
 export {
   buildPreview,

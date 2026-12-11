@@ -29,6 +29,11 @@ export const MELDUNGEN: Record<string, string> = {
   'transform.opFailed': '{op}: {detail}',
   'transform.badRegex': 'Ungueltiger regulaerer Ausdruck: {muster}',
   'transform.noMatch': '"{wert}" passt nicht zum Muster {muster}',
+  'transform.patternNoMatch': '"{wert}" passt nicht zum Muster {muster}; der Teil bleibt leer',
+  'transform.unknownGroup': 'Schritt {schritt}: Das Muster hat keine Gruppe "{gruppe}" (vorhanden: {vorhanden})',
+  'transform.riskyRegex': 'Schritt {schritt}: Das Muster {muster} wiederholt eine Gruppe, in der schon etwas '
+    + 'wiederholt wird. Bei Werten, die fast passen, kann das sehr lange rechnen. Besser die Wiederholung '
+    + 'innen oder aussen weglassen oder eine feste Anzahl angeben',
   'transform.onlyNegateCapture': 'Schritt {schritt}: "Nur wenn" kann nicht gleichzeitig umkehren und eine Gruppe herausloesen',
   'transform.notANumber': '"{wert}" ist keine Zahl',
   'transform.notABoolean': '"{wert}" ist weder ein Ja noch ein Nein',

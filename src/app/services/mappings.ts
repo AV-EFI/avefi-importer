@@ -8,7 +8,7 @@
 import type {
   AuthorityValuesResponse, CandidateResponse, EditorPayload
 } from '~/components/mapping/types'
-import type { MappingJson, TargetEntry } from '#shared/types/domain'
+import type { MappingJson, TargetEntry, TransformStep } from '#shared/types/domain'
 
 export interface ProfileRow {
   id: number
@@ -79,6 +79,19 @@ export interface NeuAntwort {
   rows: number
 }
 
+/** Antwort des Zerlege-Assistenten (POST /api/mappings/pattern). */
+export interface MusterTestAntwort {
+  ok: boolean
+  /** Bei ok=false: 'leer', 'zuLang' oder die Meldung der Regex-Maschine. */
+  fehler: string | null
+  gruppen: Array<{ key: string; nummer: number; name: string | null; schritt?: TransformStep }>
+  zeilen: Array<{ value: string; passt: boolean; teile: Record<string, string> }>
+  passt: number
+  von: number
+  /** Riskantes Muster: nicht ausgefuehrt, deshalb keine Zeilen. */
+  riskant: boolean
+}
+
 /** Eine Datei als Rumpf, nicht als Formular — der Server liest den Strom. */
 const ALS_DATEI = { headers: { 'content-type': 'application/octet-stream' } } as const
 
@@ -106,6 +119,9 @@ export function mappingsService(): {
   editorAktion: <T>(endpoint: string, aktion: string, body: Record<string, unknown>) => Promise<T>
   normdatenWerte: (id: string | number, mapping: unknown) => Promise<AuthorityValuesResponse>
   kandidaten: (id: string | number, body: Record<string, unknown>) => Promise<CandidateResponse>
+  /** Zerlege-Assistent: Was holt ein Muster aus den Werten einer Spalte? */
+  musterTesten: (body: { pattern: string; ignoreCase: boolean; values: string[]; pre: TransformStep[] }) =>
+    Promise<MusterTestAntwort>
 } {
   const api = useApi()
   return {
@@ -136,6 +152,8 @@ export function mappingsService(): {
     normdatenWerte: (id, mapping) =>
       apiFetch<AuthorityValuesResponse>(api(`/mappings/${id}/authority-values`), { method: 'POST', body: { mapping } }),
     kandidaten: (id, body) =>
-      apiFetch<CandidateResponse>(api(`/mappings/${id}/candidates`), { method: 'POST', body })
+      apiFetch<CandidateResponse>(api(`/mappings/${id}/candidates`), { method: 'POST', body }),
+    musterTesten: (body) =>
+      apiFetch<MusterTestAntwort>(api('/mappings/pattern'), { method: 'POST', body })
   }
 }
