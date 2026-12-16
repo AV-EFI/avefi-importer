@@ -8,6 +8,7 @@ import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { Converter, ConvertedRecord, InternalRecord } from './types'
 import { fromFlatFields } from './flatFields'
+import { AuftragsFehler } from '../auftragsfehler'
 
 export const GENERIC_JSON_KEY = 'generic_json_v1'
 
@@ -19,7 +20,8 @@ export class GenericJsonConverter implements Converter {
     try {
       data = JSON.parse(await readFile(path, 'utf8'))
     } catch (e) {
-      throw new Error(`Die Datei ist kein gueltiges JSON: ${e instanceof Error ? e.message : String(e)}`)
+      throw new AuftragsFehler('json_invalid', { detail: e instanceof Error ? e.message : String(e) },
+        `Die Datei ist kein gueltiges JSON: ${e instanceof Error ? e.message : String(e)}`)
     }
     const rows = Array.isArray(data) ? data : [data]
     const file = basename(path)

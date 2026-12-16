@@ -8,6 +8,7 @@
 import { basename } from 'node:path'
 import type { Converter, ConvertedRecord, InternalContributor, InternalRecord } from './types'
 import { attr, clean, minutes as minutesOf, nodes, parseFragment, streamElements, text, texts, year as yearOf } from './xml'
+import { AuftragsFehler } from '../auftragsfehler'
 
 export const EAD_KEY = 'ead_v1'
 
@@ -29,9 +30,10 @@ export class EadConverter implements Converter {
       yield { kind: 'internal', record: this.map(chunk.xml, file, index) }
     }
 
-    if (!sawDid) throw new Error('Die Datei enthaelt kein <did>-Element — sie ist vermutlich kein EAD.')
+    if (!sawDid) throw new AuftragsFehler('not_ead', {}, 'Die Datei enthaelt kein <did>-Element — sie ist vermutlich kein EAD.')
     if (index === 0) {
-      throw new Error('Die Datei enthaelt nur die Bestandsbeschreibung, aber keine Komponenten (<c>/<c01> …).')
+      throw new AuftragsFehler('ead_no_components', {},
+        'Die Datei enthaelt nur die Bestandsbeschreibung, aber keine Komponenten (<c>/<c01> …).')
     }
   }
 

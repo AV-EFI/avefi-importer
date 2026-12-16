@@ -31,6 +31,7 @@ import { analyzeParse, diagnosticsToIssues } from '../../lib/converters/parseDia
 import { IssueCollector, type AvefiNode } from '../../lib/converters/types'
 import { reportFile, unterdruecktPflichtmeldung } from '../validate'
 import { BERICHTSTEXT, completenessIssues, pflichtfeldZuHinweis } from '../../lib/mapping/index'
+import { AuftragsFehler } from '../../lib/auftragsfehler'
 
 /** So viele Datensaetze gehen in einem Rutsch in die Datenbank. */
 const INSERT_BATCH = 200
@@ -54,7 +55,8 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
   const profileId = profileIdFromKey(key)
   const profile = profileId !== null ? await findMappingProfileById(sql, profileId) : null
   if (profileId !== null && profile === null) {
-    throw new Error(`Das Mappingprofil #${profileId} ist nicht mehr vorhanden.`)
+    throw new AuftragsFehler('profile_missing', { id: profileId },
+      `Das Mappingprofil #${profileId} ist nicht mehr vorhanden.`)
   }
 
   // Dasselbe Schema, mit dem der Editor rechnet. Ohne es sind Wertelisten leer
@@ -81,10 +83,10 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
       return { schema, ...authorityServices(authority) }
     }
   })
-  if (converter === null) throw new Error(`Fuer „${key}“ gibt es keinen Konverter.`)
+  if (converter === null) throw new AuftragsFehler('converter_missing', { key }, `Fuer „${key}“ gibt es keinen Konverter.`)
 
   const path = await tableFile(record.id)
-  if (path === null) throw new Error('Die Originaldatei fehlt.')
+  if (path === null) throw new AuftragsFehler('original_missing', {}, 'Die Originaldatei fehlt.')
 
   const isNative = key === AVEFI_JSON_KEY
 
@@ -219,7 +221,12 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
     issues.add({
       severity: 'error',
       code: 'read_failed',
-      detail: e instanceof Error ? e.message : String(e),
+      // Mit Code waehlt die Oberflaeche den Satz in ihrer Sprache (#10). Als
+      // Wortlaut bleibt dann nur, was das Werkzeug selbst sagt (etwa der
+      // Fehler von JSON.parse), nicht noch einmal unser deutscher Satz.
+      ...(e instanceof AuftragsFehler
+        ? { params: { kind: e.code, ...e.params }, ...(e.params['detail'] !== undefined ? { detail: String(e.params['detail']) } : {}) }
+        : { detail: e instanceof Error ? e.message : String(e) }),
       message: `Die Datei konnte nicht vollstaendig gelesen werden: ${e instanceof Error ? e.message : String(e)}`
     })
   }

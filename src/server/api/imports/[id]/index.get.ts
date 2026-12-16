@@ -11,6 +11,7 @@ import { db } from '../../../db'
 import { countEdited } from '../../../lib/records'
 import { firstOrgFile, tableFile } from '../../../lib/storage'
 import { lastFailedForImport } from '../../../worker/queue'
+import { leseFehlerSpalte } from '../../../lib/auftragsfehler'
 import { analyzeParse, type ParseDiagnostics } from '../../../lib/converters/parseDiagnostics'
 import type { ExtendedImportReport } from '../../../lib/imports'
 import { ownedImport } from '../_lib'
@@ -23,7 +24,13 @@ export default defineEventHandler(async (event) => {
 
   const edited = await countEdited(sql, row.id)
   const report = (row.report_json ?? null) as ExtendedImportReport | null
-  const failed = row.status === 'error' ? await lastFailedForImport(sql, row.id) : null
+  const auftrag = row.status === 'error' ? await lastFailedForImport(sql, row.id) : null
+  // Die Meldung kommt mit Code, wo der Auftrag einen setzt (#10); `error` bleibt
+  // der Wortlaut fuer aeltere Auftraege und als Rueckfall.
+  const gelesen = leseFehlerSpalte(auftrag?.error)
+  const failed = auftrag === null
+    ? null
+    : { ...auftrag, error: gelesen?.message ?? null, errorCode: gelesen?.code ?? null, errorParams: gelesen?.params ?? {} }
 
   // Zeilengenaue Diagnose: bevorzugt die gespeicherte, sonst frisch gerechnet.
   // Altimporte haben keine im Bericht; ohne diesen Rueckfall bliebe die Seite

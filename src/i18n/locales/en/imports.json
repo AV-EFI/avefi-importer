@@ -587,7 +587,16 @@
       "title_primary_type": "The type of the main title is {found}; at this level {allowed} are allowed.",
       "value_normalised": "The value “{before}” was normalised to “{after}” by the rule {rule}.",
       "field_too_long__record": "The record is {length} characters long, more than the allowed {limit}.",
-      "validation_unavailable__report": "The check against the AVefi schema was not possible. The file was produced but not checked. The cause is listed under “Wording of the checking tool”."
+      "validation_unavailable__report": "The check against the AVefi schema was not possible. The file was produced but not checked. The cause is listed under “Wording of the checking tool”.",
+      "read_failed__json_invalid": "The file is not valid JSON.",
+      "read_failed__no_avefi_records": "The file contains no AVefi records.",
+      "read_failed__not_marcxml": "The file contains no “record” element; it is probably not MARC-XML.",
+      "read_failed__not_ead": "The file contains no “did” element; it is probably not EAD.",
+      "read_failed__ead_no_components": "The file contains only the collection description but no components (“c” or “c01” …).",
+      "read_failed__sheet_missing": "The sheet “{sheet}” is not contained in the file.",
+      "read_failed__workbook_xls": "The file “{file}” is in the old Excel format (.xls). The importer reads workbooks in .xlsx format. In Excel or LibreOffice, choose “Save as” with the format “Excel Workbook (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "read_failed__workbook_ods": "The file “{file}” is in OpenDocument format (.ods). The importer reads workbooks in .xlsx format. In LibreOffice, choose “Save as” with the format “Excel 2007-365 (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "read_failed__workbook_unsupported": "The format {format} is not read as a workbook. Please upload .xlsx or .csv."
     },
     "issueField": {
       "has_primary_title": "Main title",
@@ -635,6 +644,28 @@
       "parse_no_header": "The first row must contain the column names.",
       "parse_header_only": "Add at least one data row.",
       "parse_ragged_total": "Export the file again with a constant number of fields."
+    },
+    "workerError": {
+      "original_missing": "The uploaded original file no longer exists. Please upload the file again.",
+      "url_missing": "No address was given.",
+      "url_invalid": "The address “{url}” is not a valid URL.",
+      "url_protocol": "Only http and https addresses are allowed; the address used “{protocol}”.",
+      "download_http": "The file could not be retrieved from the address (HTTP {status}).",
+      "download_no_body": "The remote server returned no content.",
+      "download_empty": "The remote server returned an empty file.",
+      "download_too_large": "The file is larger than the permitted {max} MB.",
+      "no_sheet": "No sheet was selected.",
+      "profile_missing": "The mapping profile #{id} no longer exists.",
+      "converter_missing": "There is no converter for “{key}”.",
+      "json_invalid": "The file is not valid JSON.",
+      "no_avefi_records": "The file contains no AVefi records.",
+      "not_marcxml": "The file contains no “record” element; it is probably not MARC-XML.",
+      "not_ead": "The file contains no “did” element; it is probably not EAD.",
+      "ead_no_components": "The file contains only the collection description but no components (“c” or “c01” …).",
+      "sheet_missing": "The sheet “{sheet}” is not contained in the file.",
+      "workbook_xls": "The file “{file}” is in the old Excel format (.xls). The importer reads workbooks in .xlsx format. In Excel or LibreOffice, choose “Save as” with the format “Excel Workbook (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "workbook_ods": "The file “{file}” is in OpenDocument format (.ods). The importer reads workbooks in .xlsx format. In LibreOffice, choose “Save as” with the format “Excel 2007-365 (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "workbook_unsupported": "The format {format} is not read as a workbook. Please upload .xlsx or .csv."
     }
   }
 }

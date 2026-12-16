@@ -115,3 +115,35 @@ describe('einheitliche Feldbezeichnung', () => {
     expect(i18nFuer('de').t('mapping.targets.work.production.date')).toBe('Produktionsdatum')
   })
 })
+
+describe('Meldungen der Verarbeitung', () => {
+  it('speichert einen Code und liest aeltere Eintraege als Text', async () => {
+    const { AuftragsFehler, fehlerSpalte, leseFehlerSpalte } = await import('../../server/lib/auftragsfehler')
+    const spalte = fehlerSpalte(new AuftragsFehler('download_http', { status: 404 }, 'Die Datei war nicht abrufbar (HTTP 404).'))
+    expect(leseFehlerSpalte(spalte)).toEqual({
+      code: 'download_http', params: { status: 404 }, message: 'Die Datei war nicht abrufbar (HTTP 404).'
+    })
+    expect(leseFehlerSpalte('Die Originaldatei fehlt.')).toEqual({ code: null, params: {}, message: 'Die Originaldatei fehlt.' })
+    expect(leseFehlerSpalte(fehlerSpalte(new Error('kaputt')))?.code).toBeNull()
+    expect(leseFehlerSpalte(null)).toBeNull()
+  })
+
+  it('hat fuer jeden Code einen Satz in beiden Sprachen', () => {
+    const codes = readFileSync('server/lib/auftragsfehler.ts', 'utf8').match(/\| '([a-z_]+)'/g)!.map((c) => c.slice(3, -1))
+    expect(codes.length).toBeGreaterThan(15)
+    for (const sprache of ['de', 'en'] as const) {
+      const g = i18nFuer(sprache)
+      for (const code of codes) expect(g.te(`imports.workerError.${code}`), `${sprache}: ${code}`).toBe(true)
+    }
+    expect(i18nFuer('en').t('imports.workerError.download_http', { status: 404 }))
+      .toBe('The file could not be retrieved from the address (HTTP 404).')
+  })
+
+  it('nennt einen Lesefehler mit Code in der Sprache der Oberflaeche', () => {
+    const issue: ValidationIssue = {
+      severity: 'error', code: 'read_failed', message: 'Die Datei konnte nicht vollstaendig gelesen werden: …',
+      detail: 'Die Datei enthaelt keine AVefi-Datensaetze.', params: { kind: 'no_avefi_records' }
+    }
+    expect(fuer('en').befund(issue)).toBe('The file contains no AVefi records.')
+  })
+})

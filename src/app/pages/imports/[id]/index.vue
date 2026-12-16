@@ -25,6 +25,13 @@ const loadError = computed(() => (error.value ? failureText(t, te, apiFailure(er
 const item = computed(() => data.value?.import ?? null)
 const report = computed(() => data.value?.report ?? null)
 const failed = computed(() => data.value?.failed ?? null)
+/** Meldung des Auftrags als Satz in der Sprache der Oberflaeche, wenn sie einen Code traegt (#10). */
+const auftragsSatz = computed(() => {
+  const code = failed.value?.errorCode
+  if (!code) return null
+  const key = `imports.workerError.${code}`
+  return te(key) ? t(key, failed.value?.errorParams ?? {}) : null
+})
 const diagnostics = computed(() => data.value?.diagnostics ?? null)
 
 /*
@@ -210,7 +217,8 @@ const formatLabel = computed(() =>
             <template v-else>{{ t('imports.detail.stageUnknown') }}</template>
           </p>
           <p v-if="failed?.error" class="small" style="margin-top:6px">
-            {{ t('imports.detail.workerMessage') }}: <span class="mono">{{ failed.error }}</span>
+            <template v-if="auftragsSatz !== null">{{ auftragsSatz }}</template>
+            <template v-else>{{ t('imports.detail.workerMessage') }}: <span class="mono">{{ failed.error }}</span></template>
           </p>
           <p v-if="failed && failed.attempts > 1" class="small dim" style="margin-top:4px">
             {{ t('imports.detail.attempts', { count: failed.attempts }) }}

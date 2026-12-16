@@ -21,6 +21,7 @@ import { cellText } from './excelValue'
 import { openWorkbook, type XlsxRow } from './xlsx'
 import { csvLine } from './csv'
 import { sanitizeFilename } from '../storage'
+import { AuftragsFehler } from '../auftragsfehler'
 
 /**
  * Gelesen wird xlsx.
@@ -98,7 +99,11 @@ function rowCells(row: XlsxRow): string[] {
 
 function guardWorkbook(path: string, baseFormat: string | null | undefined): void {
   if (!isReadableWorkbook(baseFormat ?? 'xlsx')) {
-    throw new Error(unsupportedWorkbookMessage(baseFormat, basename(path)))
+    throw new AuftragsFehler(
+      baseFormat === 'xls' ? 'workbook_xls' : baseFormat === 'ods' ? 'workbook_ods' : 'workbook_unsupported',
+      { file: basename(path), format: baseFormat ?? '' },
+      unsupportedWorkbookMessage(baseFormat, basename(path))
+    )
   }
 }
 
@@ -171,7 +176,8 @@ export async function extractSheet(
     const sheet = workbook.sheets.find((s) => s.name === sheetName)
     if (!sheet) {
       out.destroy()
-      throw new Error(`Das Tabellenblatt „${sheetName}“ ist in der Datei nicht enthalten.`)
+      throw new AuftragsFehler('sheet_missing', { sheet: sheetName },
+        `Das Tabellenblatt „${sheetName}“ ist in der Datei nicht enthalten.`)
     }
 
     async function* lines(): AsyncGenerator<string> {

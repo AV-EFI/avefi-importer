@@ -587,7 +587,16 @@
       "title_primary_type": "Der Typ des Haupttitels ist {found}; an dieser Ebene sind {allowed} zulässig.",
       "value_normalised": "Der Wert „{before}“ wurde nach der Regel {rule} zu „{after}“ normalisiert.",
       "field_too_long__record": "Der Datensatz ist mit {length} Zeichen länger als die zulässigen {limit} Zeichen.",
-      "validation_unavailable__report": "Die Prüfung gegen das AVefi-Schema war nicht möglich. Die Datei wurde erzeugt, aber nicht geprüft. Die Ursache steht unter „Wortlaut des Prüfwerkzeugs“."
+      "validation_unavailable__report": "Die Prüfung gegen das AVefi-Schema war nicht möglich. Die Datei wurde erzeugt, aber nicht geprüft. Die Ursache steht unter „Wortlaut des Prüfwerkzeugs“.",
+      "read_failed__json_invalid": "Die Datei ist kein gültiges JSON.",
+      "read_failed__no_avefi_records": "Die Datei enthält keine AVefi-Datensätze.",
+      "read_failed__not_marcxml": "Die Datei enthält kein Element „record“, sie ist vermutlich kein MARC-XML.",
+      "read_failed__not_ead": "Die Datei enthält kein Element „did“, sie ist vermutlich kein EAD.",
+      "read_failed__ead_no_components": "Die Datei enthält nur die Bestandsbeschreibung, aber keine Komponenten („c“ bzw. „c01“ …).",
+      "read_failed__sheet_missing": "Das Tabellenblatt „{sheet}“ ist in der Datei nicht enthalten.",
+      "read_failed__workbook_xls": "Die Datei „{file}“ liegt im alten Excel-Format (.xls) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in Excel oder LibreOffice unter „Speichern unter“ das Format „Excel-Arbeitsmappe (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "read_failed__workbook_ods": "Die Datei „{file}“ liegt im OpenDocument-Format (.ods) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in LibreOffice unter „Speichern unter“ das Format „Excel 2007-365 (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "read_failed__workbook_unsupported": "Das Format {format} wird als Arbeitsmappe nicht gelesen. Bitte .xlsx oder .csv hochladen."
     },
     "issueField": {
       "has_primary_title": "Haupttitel",
@@ -635,6 +644,28 @@
       "parse_no_header": "Die erste Zeile muss die Spaltennamen enthalten.",
       "parse_header_only": "Mindestens eine Datenzeile ergänzen.",
       "parse_ragged_total": "Die Datei mit gleichbleibender Feldzahl neu exportieren."
+    },
+    "workerError": {
+      "original_missing": "Die hochgeladene Originaldatei ist nicht mehr vorhanden. Bitte die Datei neu hochladen.",
+      "url_missing": "Es wurde keine Adresse angegeben.",
+      "url_invalid": "Die Adresse „{url}“ ist keine gültige URL.",
+      "url_protocol": "Nur Adressen mit http oder https sind zulässig, angegeben war „{protocol}“.",
+      "download_http": "Die Datei war unter der Adresse nicht abrufbar (HTTP {status}).",
+      "download_no_body": "Die Gegenstelle hat keinen Inhalt geliefert.",
+      "download_empty": "Die Gegenstelle hat eine leere Datei geliefert.",
+      "download_too_large": "Die Datei ist größer als die zulässigen {max} MB.",
+      "no_sheet": "Es wurde kein Tabellenblatt gewählt.",
+      "profile_missing": "Das Zuordnungsprofil #{id} ist nicht mehr vorhanden.",
+      "converter_missing": "Für „{key}“ gibt es keinen Konverter.",
+      "json_invalid": "Die Datei ist kein gültiges JSON.",
+      "no_avefi_records": "Die Datei enthält keine AVefi-Datensätze.",
+      "not_marcxml": "Die Datei enthält kein Element „record“, sie ist vermutlich kein MARC-XML.",
+      "not_ead": "Die Datei enthält kein Element „did“, sie ist vermutlich kein EAD.",
+      "ead_no_components": "Die Datei enthält nur die Bestandsbeschreibung, aber keine Komponenten („c“ bzw. „c01“ …).",
+      "sheet_missing": "Das Tabellenblatt „{sheet}“ ist in der Datei nicht enthalten.",
+      "workbook_xls": "Die Datei „{file}“ liegt im alten Excel-Format (.xls) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in Excel oder LibreOffice unter „Speichern unter“ das Format „Excel-Arbeitsmappe (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "workbook_ods": "Die Datei „{file}“ liegt im OpenDocument-Format (.ods) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in LibreOffice unter „Speichern unter“ das Format „Excel 2007-365 (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "workbook_unsupported": "Das Format {format} wird als Arbeitsmappe nicht gelesen. Bitte .xlsx oder .csv hochladen."
     }
   }
 }
