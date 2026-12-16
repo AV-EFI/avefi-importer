@@ -140,7 +140,11 @@ function spaltenZiel(issue: ValidationIssue): string | null {
 function facets(issue: ValidationIssue): string[] {
   const out: string[] = []
   if (issue.row !== undefined && datensatzZiel(issue) === null) {
-    out.push(t('imports.issue.row', { row: issue.row }))
+    // Lesefehler (`parse_*`) zaehlen Zeilen der Datei, keine Tabellenzeilen
+    // (#10: „Row 6“ zu broken.json, die Diagnoseliste sagt „Line 6“).
+    out.push(String(issue.code ?? '').startsWith('parse_')
+      ? t('imports.issue.line', { line: issue.row })
+      : t('imports.issue.row', { row: issue.row }))
   }
   if (issue.record !== undefined) out.push(t('imports.issue.record', { record: issue.record }))
   if (issue.sourceField && spaltenZiel(issue) === null) {
@@ -261,7 +265,7 @@ function setFilter(value: Filter) {
       </div>
 
       <p class="dim small" role="status" aria-live="polite" style="margin-bottom:8px">
-        {{ t('imports.report.issues.shown', { shown: visible.length, total: filtered.length }) }}
+        {{ t('imports.report.issues.shown', { shown: visible.length, total: filtered.length }, filtered.length) }}
       </p>
 
       <div class="tablewrap" style="padding:10px 12px">

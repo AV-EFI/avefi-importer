@@ -10,7 +10,7 @@ import { importsService } from '~/services/imports'
  * seinen eigenen Absatz und, wo es etwas zu tun gibt, den Weg dorthin.
  */
 import { apiFailure, failureText } from '~/components/imports/errors'
-import { fileSize, formatDetailLabel, formatNumber } from '~/components/imports/format'
+import { fileSize, formatNumber, formatText } from '~/components/imports/format'
 import { BUSY_STATES } from '~/components/imports/types'
 
 const importe = importsService()
@@ -147,11 +147,8 @@ onBeforeUnmount(stop)
 
 const size = computed(() => (item.value ? fileSize(item.value.filesize, locale.value) : null))
 
-const formatLabel = computed(() => {
-  const parts = formatDetailLabel(item.value?.format_detail)
-  if (parts !== null) return t(parts.key, parts.params, parts.count)
-  return item.value?.detected_format ?? (item.value?.base_format ? item.value.base_format.toUpperCase() : '')
-})
+const formatLabel = computed(() =>
+  formatText(t, item.value?.format_detail, item.value?.detected_format, item.value?.base_format))
 </script>
 
 <template>
@@ -311,7 +308,8 @@ const formatLabel = computed(() => {
       <p class="small dim" style="margin:0 0 8px">{{ t('imports.detail.origin.lead') }}</p>
       <div v-if="herkunft" class="ui-card" style="margin-bottom:18px">
         <p v-if="!herkunft.aufgezeichnet" class="small" style="margin:0 0 10px">
-          {{ t('imports.detail.origin.notRecorded') }}
+          <!-- Ohne Ergebnis gibt es nichts, dessen Herkunft fehlen koennte (#10). -->
+          {{ t(item.status === 'converted' ? 'imports.detail.origin.notRecorded' : 'imports.detail.origin.notRecordedNoResult') }}
         </p>
 
         <div v-if="herkunft.formatProfil" class="frow" style="grid-template-columns:200px 1fr;padding:7px 0">

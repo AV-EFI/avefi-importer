@@ -365,7 +365,7 @@
       "running": "Prüft …",
       "ok": "{n} Knoten geprüft, keine Beanstandung.",
       "issues": "{n} Beanstandungen der Schemaprüfung",
-      "unavailable": "Die Schemaprüfung ist gerade nicht erreichbar: {detail}"
+      "unavailable": "Die Schemaprüfung lief nicht. {cause}"
     },
     "defaults": {
       "heading": "Festwerte",
@@ -541,8 +541,8 @@
         "form": "Form",
         "genre": "Genre",
         "production": {
-          "date": "Produktionsjahr",
-          "place": "Produktionsland"
+          "date": "Produktionsdatum",
+          "place": "Produktionsland oder -ort"
         },
         "activity": {
           "directing": "Regie",

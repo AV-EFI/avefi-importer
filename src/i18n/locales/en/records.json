@@ -44,7 +44,7 @@
       "coreMissing": "Missing: {fields}",
       "coreField": {
         "produktionsdatum": "Production date",
-        "produktionsland": "Production country",
+        "produktionsland": "Production country or place",
         "regie": "Directing",
         "titel": "Title"
       }
@@ -59,7 +59,7 @@
       "text": "This import has not been converted yet, or it produced no works.",
       "toImport": "Back to import"
     },
-    "note": "The badge shows how many of the four core fields are filled: title, directing, production date and production place. Green means all four are there. Yellow means recommended fields are missing. Red means a mandatory field is missing — the record cannot go to AVefi in this state.",
+    "note": "The badge shows how many of the four core fields are filled: title, directing, production date and production country or place. Green means all four are there. Yellow means recommended fields are missing. Red means a mandatory field is missing — the record cannot go to AVefi in this state.",
     "editor": {
       "crumb": "Edit",
       "aria": {
@@ -99,7 +99,7 @@
         "running": "Validating …",
         "ok": "No findings. The record conforms to the AVefi schema.",
         "errors": "{count} finding | {count} findings",
-        "unavailable": "The validation service could not be reached ({reason}). Nothing was validated — which is not the same as “fine”.",
+        "unavailable": "{cause} Nothing was validated — which is not the same as “fine”.",
         "retry": "Validate again",
         "never": "Not validated yet.",
         "saveAnyway": "Saving stays possible: work in progress may be stored.",
@@ -119,7 +119,7 @@
         "variantType": "Variant type",
         "productionYear": "Production year or date",
         "productionYearHint": "EDTF, for example 1966, 1966-05 or 1966-05-21~",
-        "productionPlace": "Country or place of production",
+        "productionPlace": "Production country or place",
         "addProductionPlace": "Add place",
         "removeProductionPlace": "Remove place {index}",
         "titles": "Titles",

@@ -279,6 +279,7 @@ export class ProfileTableConverter implements Converter {
     return {
       profile: { id: this.profile.id, name: this.profile.name, version: this.profile.version },
       grouping: this.run.groupingLabel,
+      groupingBy: this.run.groupingKeys,
       rows: this.rows,
       works: this.works,
       valueErrors: tally.valueErrors,

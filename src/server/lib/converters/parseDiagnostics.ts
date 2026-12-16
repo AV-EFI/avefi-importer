@@ -164,7 +164,7 @@ async function analyzeJson(path: string): Promise<ParseDiagnostics> {
     ok: false,
     format: 'JSON',
     errors: [
-      entry('error', `parse_json_${jsonArt(loc.message)}`, loc.message, jsonHint(loc.message), {
+      entry('error', `parse_json_${loc.kind}`, loc.message, jsonHint(loc.kind), {
         detail: loc.message,
         line: loc.line,
         column: loc.column,
@@ -208,17 +208,6 @@ function xmlArt(code: string): string {
   if (c.includes('unclosed') || c.includes('closing')) return 'nesting'
   if (c.includes('invalidchar') || c.includes('char')) return 'char'
   if (c.includes('attr')) return 'attr'
-  return 'other'
-}
-
-/** Welcher Hinweis passt — dieselbe Einteilung wie jsonHint, als Code. */
-function jsonArt(message: string): string {
-  if (message.includes('Komma')) return 'comma'
-  if (message.includes('Zeichenkette')) return 'string'
-  if (message.includes('Anfuehrungszeichen')) return 'quotes'
-  if (message.includes('„:“')) return 'colon'
-  if (message.includes('Escape')) return 'escape'
-  if (message.includes('true, false')) return 'literal'
   return 'other'
 }
 

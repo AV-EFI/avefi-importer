@@ -30,7 +30,7 @@ const router = useRouter()
 const { t, te } = useI18n()
 const zeit = useDateTime()
 const keepFocus = useKeepFocus()
-const { hinweis, befund } = useMeldungstext()
+const { hinweis, befund, pruefdienstUrsache } = useMeldungstext()
 
 const importId = computed(() => String(route.params.id ?? ''))
 const recordId = computed(() => String(route.params.recordId ?? ''))
@@ -457,7 +457,7 @@ function backToList() {
         <div aria-live="polite">
           <p v-if="check === null" class="dim small">{{ t('records.editor.check.never') }}</p>
           <div v-else-if="check.unavailable !== null" class="ui-alert" role="alert" style="margin:0">
-            {{ t('records.editor.check.unavailable', { reason: check.unavailable }) }}
+            {{ t('records.editor.check.unavailable', { cause: pruefdienstUrsache(check.unavailableReason, check.unavailable) }) }}
           </div>
           <div v-else-if="issues.length === 0" class="ui-alert-ok" style="margin:0">
             <span aria-hidden="true">✓</span> {{ t('records.editor.check.ok') }}

@@ -46,5 +46,13 @@
     "db_pass": "The database password is the default value.",
     "konto_passwort": "The account {betrifft} can be signed in to with a password from the documentation.",
     "hint": "Change these before the first production start. See docs/deployment.md, section “Vor dem ersten Produktivstart”."
+  },
+  "pruefdienst": {
+    "http": "The validation service answered with an error (HTTP {status}).",
+    "timeout": "The validation service did not answer within {seconds} s.",
+    "network": "The validation service could not be reached ({code}).",
+    "contract": "The validation service speaks report contract {got}; {expected} is expected.",
+    "nofile": "The validation service returned no report for the file.",
+    "other": "The check failed ({detail})."
   }
 }

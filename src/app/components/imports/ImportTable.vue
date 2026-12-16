@@ -9,7 +9,7 @@ import { importsService } from '~/services/imports'
  * die sagt, woran es liegt.
  */
 import { apiFailure, failureText, type ApiFailure } from './errors'
-import { fileSize, formatDetailLabel, formatNumber } from './format'
+import { fileSize, formatNumber, formatText } from './format'
 import type { ImportListItem } from './types'
 
 const importe = importsService()
@@ -95,9 +95,7 @@ async function confirm() {
 function formatLabel(item: ImportListItem): string {
   // Bestandteile bevorzugt, weil nur sie uebersetzbar sind. Importe aus der
   // Zeit davor haben nur den fertigen deutschen Text in detected_format.
-  const parts = formatDetailLabel(item.format_detail)
-  if (parts !== null) return t(parts.key, parts.params, parts.count)
-  return item.detected_format ?? (item.base_format ? item.base_format.toUpperCase() : '')
+  return formatText(t, item.format_detail, item.detected_format, item.base_format)
 }
 
 function sizeOf(bytes: number) {

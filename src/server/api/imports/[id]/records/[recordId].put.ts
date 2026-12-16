@@ -82,6 +82,7 @@ export default defineEventHandler(async (event): Promise<SaveResponse> => {
     valid: check.valid,
     issues: [...check.issues, ...authorityInNameIssues(record)],
     unavailable: check.unavailable,
+    unavailableReason: check.unavailableReason,
     hints: completenessIssues(record)
   }
 })

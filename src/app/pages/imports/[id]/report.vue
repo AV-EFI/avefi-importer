@@ -41,10 +41,26 @@ const checked = computed(() => (summary.value ? summary.value.valid + summary.va
 interface MappingReport {
   profile?: { name?: string; version?: number }
   grouping?: string
+  /** Seit #10: Merkmale als Schluessel; fehlt bei aelteren Berichten. */
+  groupingBy?: string[]
   rows?: number
   works?: number
 }
 const mapping = computed<MappingReport | null>(() => (data.value?.mapping ?? null) as MappingReport | null)
+
+/** Werkbildung in der Sprache der Oberflaeche; aeltere Berichte zeigen den gespeicherten Text. */
+function werkbildung(m: MappingReport): string {
+  if (m.groupingBy === undefined) return m.grouping ?? ''
+  if (m.groupingBy.length === 0) return t('imports.report.mapping.groupingNone')
+  return m.groupingBy.map((k) => {
+    if (k.startsWith('column:')) return t('imports.report.mapping.groupingColumn', { column: k.slice(7) })
+    if (k.startsWith('target:')) {
+      const key = `mapping.targets.${k.slice(7)}`
+      return te(key) ? t(key) : k.slice(7)
+    }
+    return k
+  }).join(' + ')
+}
 
 const coverage = computed(() => Object.entries(data.value?.coverage ?? {}))
 function percent(entry: { filled: number; total: number }): number {
@@ -161,7 +177,7 @@ function percent(entry: { filled: number; total: number }): number {
             </div>
             <div v-if="mapping.grouping" class="frow" style="grid-template-columns:200px 1fr;padding:7px 0">
               <span>{{ t('imports.report.mapping.grouping') }}</span>
-              <span class="fval">{{ mapping.grouping }}</span>
+              <span class="fval">{{ werkbildung(mapping) }}</span>
             </div>
             <div class="frow" style="grid-template-columns:200px 1fr;padding:7px 0;border-bottom:0">
               <span>{{ t('imports.report.mapping.rows') }}</span>

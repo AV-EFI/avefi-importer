@@ -71,6 +71,10 @@ export interface Meldungstexte {
   befund: (issue: ValidationIssue) => string
   pruefung: (check: MappingCheck, zielname?: (key: string) => string) => string
   diagnose: (entry: DiagnosticEntry) => { text: string; hint: string }
+  pruefdienstUrsache: (
+    reason: { code: string; params: Record<string, string | number> } | null | undefined,
+    wortlaut: string | null
+  ) => string
 }
 
 type Uebersetzer = (key: string, named?: Record<string, unknown>, plural?: number) => string
@@ -107,6 +111,33 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
       }
     }
     return rueckfall
+  }
+
+  /**
+   * Warum der Pruefdienst nichts geprueft hat, als Satz in der Sprache der
+   * Oberflaeche. Antworten ohne Code (aeltere Server) zeigen den Wortlaut.
+   */
+  function pruefdienstUrsache(
+    reason: { code: string; params: Record<string, string | number> } | null | undefined,
+    wortlaut: string | null
+  ): string {
+    if (reason !== null && reason !== undefined) {
+      const key = `pruefdienst.${reason.code}`
+      // Der Satz setzt seinen eigenen Punkt; ein Wortlaut mit Punkt ergaebe „.).“.
+      const params = Object.fromEntries(
+        Object.entries(reason.params).map(([k, v]) => [k, typeof v === 'string' ? ohneSchlusspunkt(v) : v])
+      )
+      if (te(key)) return t(key, params)
+    }
+    return t('pruefdienst.other', { detail: ohneSchlusspunkt(wortlaut ?? '') })
+  }
+
+  function ohneSchlusspunkt(text: string): string {
+    return text.replace(/[\s.]+$/u, '')
+  }
+
+  function mitSchlusspunkt(text: string): string {
+    return /[.!?…]\s*$/u.test(text) ? text : `${text.trimEnd()}.`
   }
 
   function zielnameVorgabe(key: string): string {
@@ -164,7 +195,8 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
     // Ein Sammelsatz (`kind: 'sammel'`) nennt die Zahl schon selbst.
     const sammel = issue.params?.['kind'] === 'sammel'
     return [
-      s,
+      // „Betrifft …“ ist ein eigener Satz; ohne Punkt davor liefen beide ineinander.
+      mitSchlusspunkt(s),
       ...(sammel ? [] : [t('imports.issueText.betrifft', { count }, count)]),
       ...(zeilen !== '' ? [t('imports.issueText.zeilen', { zeilen })] : []),
       ...(beispiele !== '' ? [t('imports.issueText.beispiele', { beispiele })] : [])
@@ -195,5 +227,5 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
     return { text, hint }
   }
 
-  return { meldung, hinweis, befund, pruefung, diagnose }
+  return { meldung, hinweis, befund, pruefung, diagnose, pruefdienstUrsache }
 }

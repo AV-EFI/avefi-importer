@@ -572,8 +572,16 @@ export interface CheckResponse {
     package?: string | null
   } | null
   unavailable: string | null
+  /** Ursache als Code und Bausteine; die Oberflaeche bildet daraus den Satz. */
+  unavailableReason?: UnavailableReason | null
   completeness?: number
   hints: CompletenessHint[]
+}
+
+/** Warum der Pruefdienst nichts geprueft hat (siehe worker/validate.ts). */
+export interface UnavailableReason {
+  code: 'http' | 'timeout' | 'network' | 'contract' | 'nofile' | 'other'
+  params: Record<string, string | number>
 }
 
 /** PUT /api/imports/:id/records/:recordId */

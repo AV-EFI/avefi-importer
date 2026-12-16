@@ -25,21 +25,30 @@ describe('JSON-Fehler orten', () => {
     expect(locateJsonError('{"a":[1,2,3]}')).toBeNull()
   })
 
-  it('findet ein ueberzaehliges Komma mit Zeile und Spalte', () => {
+  it('findet ein ueberzaehliges Komma dort, wo es steht', () => {
+    // #10: Markiert war die schliessende Klammer eine Zeile tiefer.
     const loc = locateJsonError('{\n  "a": 1,\n}\n')
-    expect(loc?.line).toBe(3)
-    expect(loc?.message).toContain('Komma')
+    expect(loc?.line).toBe(2)
+    expect(loc?.column).toBe(9)
+    expect(loc?.kind).toBe('comma')
+    expect(loc?.message).toContain('comma')
+  })
+
+  it('findet das Komma vor "]" am Ende der vorigen Zeile (broken.json aus #10)', () => {
+    const loc = locateJsonError('[\n  {"a": 1},\n  {"a": 2},\n  {"a": 3},\n  {"a": 4},\n  {"a": 5},\n]\n')
+    expect(loc?.line).toBe(6)
+    expect(locateJsonError('[\n  1,\n  2,\n  3,\n  4,\n]\n')?.line).toBe(5)
   })
 
   it('findet eine nicht geschlossene Zeichenkette', () => {
     const loc = locateJsonError('{\n  "titel": "Metropolis\n}\n')
     expect(loc?.line).toBe(2)
-    expect(loc?.message).toContain('Zeichenkette')
+    expect(loc?.kind).toBe('string')
   })
 
   it('weist einfache Anfuehrungszeichen zurueck', () => {
     const loc = locateJsonError("{'a': 1}")
-    expect(loc?.message).toContain('einfachen')
+    expect(loc?.kind).toBe('quotes')
   })
 })
 

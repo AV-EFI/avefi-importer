@@ -9,7 +9,7 @@
  */
 import { createServer } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { netzGrund, pruefdienstStatus, reportDocument } from '../../server/worker/validate'
+import { netzGrund, netzUrsache, PruefdienstHttpFehler, pruefdienstStatus, reportDocument } from '../../server/worker/validate'
 
 const satz = { category: 'avefi:WorkVariant', has_identifier: [{ category: 'avefi:LocalResource', id: 'w1' }] }
 
@@ -50,19 +50,24 @@ describe('netzGrund', () => {
   it('benennt eine abgelehnte Verbindung', async () => {
     const port = await freierPort()
     expect(netzGrund(await fehlerVon(`http://127.0.0.1:${port}/health`), 2_000))
-      .toBe('Verbindung zum Prüfdienst fehlgeschlagen: Verbindung abgelehnt (ECONNREFUSED)')
+      .toBe('Connecting to the validation service failed: connection refused (ECONNREFUSED)')
   })
 
   it('benennt eine Zeitueberschreitung mit der Wartezeit', () => {
     const abbruch = new DOMException('This operation was aborted', 'AbortError')
-    expect(netzGrund(abbruch, 120_000)).toBe('Zeitüberschreitung: keine Antwort nach 120 s')
+    expect(netzGrund(abbruch, 120_000)).toBe('Timeout: no answer after 120 s')
     expect(netzGrund(new DOMException('signal timed out', 'TimeoutError'), 5_000))
-      .toBe('Zeitüberschreitung: keine Antwort nach 5 s')
+      .toBe('Timeout: no answer after 5 s')
   })
 
   it('nennt einen unbekannten Code, statt ihn zu verschlucken', () => {
     const e = Object.assign(new TypeError('fetch failed'), { cause: { code: 'EPROTO', message: 'x' } })
-    expect(netzGrund(e, 1_000)).toBe('Verbindung zum Prüfdienst fehlgeschlagen (EPROTO)')
+    expect(netzGrund(e, 1_000)).toBe('Connecting to the validation service failed (EPROTO)')
+  })
+
+  it('nennt einen Fehlerstatus als Antwort, nicht als Unerreichbarkeit (#10)', () => {
+    expect(netzUrsache(new PruefdienstHttpFehler(500), 1_000)).toEqual({ code: 'http', params: { status: 500 } })
+    expect(netzGrund(new PruefdienstHttpFehler(500), 1_000)).toBe('The validation service answered with HTTP 500')
   })
 
   it('laesst eigene Meldungen ohne Ursache stehen', () => {
@@ -89,6 +94,9 @@ describe('Pruefbericht und Log bei unerreichbarem Dienst', () => {
     expect(issue.code).toBe('validation_unavailable')
     expect(issue.detail).toContain('ECONNREFUSED')
     expect(issue.detail).not.toContain('127.0.0.1')
+    // Die Oberflaeche bildet den Satz aus Code und Bausteinen (#10).
+    expect(ergebnis.unavailableReason?.code).toBe('network')
+    expect(ergebnis.unavailableReason?.params['code']).toBe('ECONNREFUSED')
     const zeilen = log.mock.calls.map((c) => String(c[0]))
     expect(zeilen.some((z) => z.startsWith(`[pruefung] ${process.env.VALIDATE_URL}/report: `))).toBe(true)
   })

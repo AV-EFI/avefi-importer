@@ -54,6 +54,7 @@ export default defineEventHandler(async (event) => {
     issues: [...result.issues, ...authorityInNameIssues(record)],
     schema: result.schema ?? null,
     unavailable: result.unavailable,
+    unavailableReason: result.unavailableReason,
     completeness: completeness(record),
     hints: completenessIssues(record)
   }

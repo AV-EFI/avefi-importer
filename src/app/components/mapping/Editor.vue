@@ -57,7 +57,7 @@ const emit = defineEmits<{
 }>()
 
 const { t, te } = useI18n()
-const { meldung, befund, pruefung } = useMeldungstext()
+const { meldung, befund, pruefung, pruefdienstUrsache } = useMeldungstext()
 const zuordnungen = mappingsService()
 const keepFocus = useKeepFocus()
 
@@ -1054,7 +1054,7 @@ const canonicalJson = computed(() => {
               {{ schemaBusy ? t('mapping.schema.running') : t('mapping.schema.run') }}
             </button>
             <p v-if="schemaResult && schemaResult.unavailable" class="note">
-              {{ t('mapping.schema.unavailable', { detail: schemaResult.unavailable }) }}
+              {{ t('mapping.schema.unavailable', { cause: pruefdienstUrsache(schemaResult.unavailableReason, schemaResult.unavailable) }) }}
             </p>
             <template v-else-if="schemaResult">
               <p v-if="schemaResult.issues.length === 0" class="note">
