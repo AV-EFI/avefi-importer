@@ -143,7 +143,7 @@ Erwartung bei einer sauberen Datei: Rueckgabewert 0 und
 `all N records passed the checks successfully`.
 
 Beide Wege sollten zum selben Urteil kommen. `/report` prueft die ganze
-Lieferung in einem Aufruf und liefert den Bericht nach Vertrag 1.1;
+Lieferung in einem Aufruf und liefert den Bericht des Pruefdienstes;
 `/check-cli` bricht nach der Art der Kommandozeile ab. Wo `/check-cli` mehr
 meldet, sind es in aller Regel Folgefehler eines Befundes, den `/report` schon
 genannt hat (siehe „Doppelte Signaturen" in der README).

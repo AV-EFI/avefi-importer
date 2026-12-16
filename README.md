@@ -70,8 +70,8 @@ docker run --rm avefi-importer:dev npm test
 Ohne Docker dieselbe Reihenfolge wie in der CI:
 `npm ci --ignore-scripts && npm rebuild esbuild && npx nuxt prepare && npm test`.
 
-Stand: **840 Tests in 67 Dateien, alle erfolgreich.** Keine Datenbank noetig.
-Der Pruefdienst hat eigene Tests in `src/validate/test_service.py` (24 Tests).
+Die Tests brauchen keine Datenbank. Der Pruefdienst hat eigene Tests in
+`src/validate/test_service.py`; Aufruf: `uv run python -m unittest test_service`.
 
 ### Auslieferungsbau
 
@@ -107,10 +107,11 @@ damit sich hinterher belegen laesst, was geliefert wurde. Abgeleitetes steht in
 Der Vertrag verlangt Pruefung mit `avefi-validate` oder unter direkter Nutzung
 derselben Validierungslogik. Der Container `validate` installiert seine
 Abhaengigkeiten mit uv aus `src/validate/pyproject.toml` und `uv.lock` und ruft
-`check_bytes` aus `avefi_validate` auf. Der Bericht ist der Vertrag selbst
-(Fassung 1.1); der Importer baut keine zweite Wahrheit nach. Verzeichnis,
-Compose-Dienst und Container heißen `validate`; die Prüfung selbst kommt aus
-`avefi_validate`.
+`check_bytes` aus `avefi_validate` auf. Der Bericht ist der Vertrag selbst; der
+Importer baut keine zweite Wahrheit nach. Welche Fassung des Vertrags gilt,
+sagt der Dienst unter `/health`, und der Importer prueft sie bei jeder
+Auswertung. Verzeichnis, Compose-Dienst und Container heißen `validate`; die
+Prüfung selbst kommt aus `avefi_validate`.
 
 Das Schema wird beim Bauen einmal geholt und im Image eingefroren. Sonst waere
 keine Konvertierung reproduzierbar.
@@ -118,7 +119,7 @@ keine Konvertierung reproduzierbar.
 Endpunkte:
 
 * `POST /report` prueft die **ganze Lieferung** in einem Aufruf und liefert den
-  Bericht nach Vertrag 1.1. Die Pruefung laeuft ueber alle Saetze, weil
+  Bericht des Pruefdienstes. Die Pruefung laeuft ueber alle Saetze, weil
   Eindeutigkeit, Verweise, Zyklen und die Streichung abhaengiger Saetze Regeln
   ueber den ganzen Bestand sind.
 * `POST /check-cli` fuehrt das echte `avefi-validate --format json` aus. Fuer den

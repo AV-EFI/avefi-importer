@@ -2,7 +2,7 @@
 #
 # Der Dienst baut die Pruefung nicht nach: Er benutzt dasselbe Paket und
 # denselben Validator wie `avefi-validate`. Die Node-Anwendung fragt ihn ueber
-# HTTP und liest den Bericht nach Vertrag 1.1.
+# HTTP und liest dessen Bericht.
 #
 # Abhaengigkeiten stehen in pyproject.toml, festgeschrieben in uv.lock. Der
 # Lockfile haelt den Commit von av-efi-schema fest; ein Bau mit veraenderter

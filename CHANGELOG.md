@@ -30,6 +30,43 @@ GitHub weiter.
 
 ---
 
+## 2026-12-16 — Berichtsvertrag 2.0 mit Schema 3.0 (aus eigenem Antrieb)
+
+`av-efi-schema` 0.8.0 bringt Schemafassung 3.0 und den Berichtsvertrag 2.0. Der
+Prüfdienst folgt ihr, der Importer wertet den neuen Vertrag aus:
+
+- **Prüfdienst**: `uv.lock` auf `avefi-schema` 0.8.0 (Commit `7847015b`) gehoben; dazu
+  fastapi 0.168.1, uvicorn 0.57.0, jsonschema-rs 0.66.1, pyyaml 6.0.5 und idna 3.22.
+  `service.py` blieb unverändert: API und `Report` sind gleich.
+- **Berichtsvertrag**: `EXPECTED_REPORT_CONTRACT` steht auf `2.0`; Oberfläche und
+  erzeugte Typen sind aus `report_surface()` des gepinnten Commits neu erzeugt.
+  `analytic.parent_without_items` entfällt (bleibt als Legacy-Satz für gespeicherte
+  Berichte), `reference.pruned` kommt hinzu: Ein Verweis auf einen entfernten Satz wird
+  gestrichen, solange ein gültiger Verweis bleibt — ein Hinweis (`info`), kein Fehler.
+- **Sammelmeldung**: `record.dangling` bleibt gebündelt, heißt aber jetzt richtig „kein
+  Exemplar“. Die alte Formulierung „und kein anderer Datensatz verweist darauf“ war
+  unter 2.0 falsch: Ein analytisches Werk verweist auf seinen Elternteil und zählt
+  trotzdem nicht als Exemplar. `reference.pruned` wird je Beziehung gebündelt, damit
+  viele Hinweise nicht die 500er-Grenze des Collectors füllen; angezeigt wird das
+  gestrichene Ziel, nicht der Träger. `analytic.without_parent` nennt jetzt den
+  fehlenden gültigen Elternteil.
+- **Schema**: die mitgelieferte `model.schema.json` ist auf 3.0 gehoben (Metamodell
+  1.12.0). Neu sind unter anderem `Byte` in `UnitEnum` und die gemeinsamen
+  Grunddefinitionen; `Manifestation` und `Item` erlauben bei `same_as` kein
+  `LocalResource` mehr. Der Importer schreibt dort kein `same_as`.
+- **npm**: Aktualisierung im deklarierten Rahmen (80 Pakete, unter anderem vue-i18n
+  11.5.2 und vue-router 5.7.1). `axe-core` 4.14.1 und `playwright-core` 1.66.0 sind
+  mitgezogen, samt Browser-Abbild in `docs/barrierefreiheit.md`; TypeScript bleibt bei 6.
+- **Dokumentation**: Wo vom laufenden Vertrag die Rede war, steht keine Fassungsnummer
+  mehr — sie steht an einer Stelle im Code und ist über `/health` abrufbar. Historische
+  Stellen (etwa „vor dem Berichtsvertrag 1.1“) bleiben.
+
+Geprüft: `npm test` 872 Tests in 70 Dateien, `npm run typecheck`, `npm run build`,
+`npm audit` 0 Funde, `uv run python -m unittest test_service` (25 Tests),
+`uv lock --check`.
+
+---
+
 ## 2026-12-11 — Dependabot: glob und minimatch (aus eigenem Antrieb)
 
 GitHub meldete beim Push vier mittlere Hinweise auf `main` (glob 13.0.7, minimatch 10.2.6).

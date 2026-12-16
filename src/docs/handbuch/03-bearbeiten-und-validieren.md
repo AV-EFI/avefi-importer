@@ -173,6 +173,11 @@ Kennung des Ziels gebildet wird, in dieser Zeile leer war. Prüfe die genannte Z
 der Quelldatei; in der Zuordnung hilft ein Festwert oder ein `default`-Konverter, damit
 auch leere Zellen eine Kennung ergeben.
 
+Zeigt der Verweis auf einen Satz, der wegen eines eigenen Fehlers entfernt wurde, bleibt
+der übrige Satz bestehen: avefi-validate streicht nur den toten Verweis, solange
+mindestens ein gültiger Verweis bleibt. Der Bericht nennt das `reference.pruned` und
+zählt es als Hinweis, nicht als Fehler.
+
 ### Kein Exemplar zur Manifestation
 
 Zu einer Manifestation gehört kein Exemplar, oder auf ein Werk verweist keine
@@ -180,9 +185,10 @@ Manifestation. AVefi verlangt beides, sonst wird die Lieferung abgelehnt. Meist 
 der Zuordnung das Ziel für die Exemplarkennung, die Datei enthält gar keine Angaben zu
 Manifestation und Exemplar, oder die Werkbildung fasst Zeilen so zusammen, dass die
 Exemplare verlorengehen. Betrifft es viele Datensätze, steht die Meldung im Prüfbericht
-einmal, mit der Zahl und den betroffenen Zeilen. Im Bericht von avefi-validate
-(Berichtsvertrag 1.1) heißt der Fall `record.dangling`: ein Datensatz ohne Exemplar, auf
-den auch kein anderer Datensatz der Lieferung verweist.
+einmal, mit der Zahl und den betroffenen Zeilen. Im Bericht von avefi-validate heißt der
+Fall `record.dangling`: ein Datensatz ohne Exemplar. Ein analytisches Werk zählt dabei
+nicht als Exemplar: Hängt unter einem Werk nur ein analytisches Werk, bleibt das Werk
+ohne Exemplar.
 
 ### Normdatentreffer ist mehrdeutig
 

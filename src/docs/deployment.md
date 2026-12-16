@@ -65,7 +65,7 @@ Vorgabewerten. Deshalb steht es jetzt zusaetzlich im Programm.
 |---|---|---|
 | `web` | aus `Dockerfile`, Stufe `base` | Nuxt/Nitro, Oberflaeche und `/api`. Hoert auf Port 3000. |
 | `worker` | aus `Dockerfile`, Stufe `base` | Hintergrundprozess, arbeitet die Tabelle `worker_jobs` ab. |
-| `validate` | aus `validate/Dockerfile` | Validierungsdienst auf Basis von `avefi-validate` mit Berichtsvertrag 1.1. Hoert auf Port 8000, nur im internen Netz. |
+| `validate` | aus `validate/Dockerfile` | Validierungsdienst auf Basis von `avefi-validate` mit dem Berichtsvertrag. Hoert auf Port 8000, nur im internen Netz. |
 | `db` | `postgres:16` | Datenbank. Laedt beim ersten Start `db/schema.sql`. |
 | `adminer` | `adminer` | Datenbankoberflaeche, nur auf `127.0.0.1:8081` gebunden. |
 
@@ -143,7 +143,7 @@ dieselben Angaben wandern in den Pruefbericht jedes Imports.
 Endpunkte:
 
 * `POST /report` prueft die **ganze Lieferung** in einem Aufruf und gibt den
-  Bericht nach Vertrag 1.1 zurueck. Die Pruefung laeuft ueber alle Saetze, weil
+  Bericht des Pruefdienstes zurueck. Die Pruefung laeuft ueber alle Saetze, weil
   Eindeutigkeit, Verweise, Zyklen und die Streichung abhaengiger Saetze Regeln
   ueber den ganzen Bestand sind. Ein frueherer buendelweiser Aufruf war dort nicht
   strenger, sondern falsch.
@@ -285,10 +285,10 @@ npm ci --ignore-scripts && npm rebuild esbuild && npx nuxt prepare && npm test
 ein Befehl, der den Klon ohne Installation einhaengte. Er funktionierte nur dort,
 wo zufaellig schon ein `node_modules` lag.
 
-Stand der Pruefung: **840 Tests in 67 Dateien, alle erfolgreich**, Laufzeit unter zehn
-Sekunden. Der Pruefdienst hat eigene Tests in `validate/test_service.py`
-(24 Tests).
-`npm run typecheck` laeuft ohne Befund durch (geprueft am 03.12.2026).
+`npm test` und die Diensttests (`uv run python -m unittest test_service` in
+`src/validate`) brauchen keine Datenbank; `npm run typecheck` prueft anschliessend
+die Typen. Wie viele Tests es sind, sagt der Lauf selbst — eine Zahl an dieser
+Stelle waere mit dem naechsten neuen Test falsch.
 
 Abgedeckt sind Konverterkette und Typpruefung, Mappingprofile samt Aus- und
 Wiedereinlesen, Kopfzeilen-Aufloesung, Vorschau, Zielkatalog, Schemamodell,

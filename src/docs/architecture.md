@@ -72,14 +72,14 @@ src/
     worker/
       main.ts           Daemon
       queue.ts          SELECT … FOR UPDATE SKIP LOCKED
-      validate.ts       Bruecke zum Pruefdienst (Berichtsvertrag 1.1)
+      validate.ts       Bruecke zum Pruefdienst (Berichtsvertrag)
       jobs/             download, detect, convert
     db/                 config.ts (Standalone), index.ts (Nitro)
     utils/session.ts
 
   shared/types/domain.ts   einzige Wahrheit fuer Backend und Oberflaeche
   shared/types/report.generated.ts  aus der Vertragsoberflaeche erzeugte Typen
-  tests/                   67 Dateien, 840 Tests
+  tests/                   Vitest-Suite: Konverter, API, Oberflaeche, Pruefbericht
 ```
 
 `shared/types/report.generated.ts` wird mit
@@ -336,8 +336,8 @@ Gegenmassnahme aus dem 1. Januar den 31. Dezember des Vorjahres macht.
 ## Pruefung
 
 Geprueft wird nicht in dieser Anwendung nachgebaut, sondern im Dienst `validate`
-(auf Basis von `avefi-validate`). `check_bytes` liefert den Bericht nach
-Vertrag 1.1; `server/worker/validate.ts` uebersetzt ihn in die Sprache des
+(auf Basis von `avefi-validate`). `check_bytes` liefert den Bericht;
+`server/worker/validate.ts` uebersetzt ihn in die Sprache des
 Importers. Eine eigene Schemapruefung waere eine zweite Wahrheit, die sich vom
 Original entfernt, sobald sich das Schema aendert. Einzelheiten in
 `deployment.md`.
