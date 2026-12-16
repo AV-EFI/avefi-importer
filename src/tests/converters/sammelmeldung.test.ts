@@ -11,6 +11,10 @@
  * toter Verweis in einem mehrwertigen Feld wird gestrichen, statt den ganzen
  * Satz zu entfernen. Er zaehlt als `info` und wird je Beziehung gebuendelt,
  * damit er die Obergrenze des Collectors nicht fuellt.
+ *
+ * `record.depends_on_invalid` ist die Folgemeldung eines entfernten Satzes.
+ * Sie stand je Werk einzeln zwischen den Sammeleintraegen (Nachtest #58,
+ * 16.12.2026) und wird jetzt ebenfalls je Art gebuendelt.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -32,6 +36,15 @@ function pruned(n: number, attribute: string, reference: string): ValidationIssu
     value: reference, detail: `reference to removed record ${reference} was pruned`,
     message: `reference to removed record ${reference} was pruned`,
     params: { attribute, identifier: `r${n}_man`, reference }
+  }
+}
+
+function dependent(n: number, category: string, referrer: string): ValidationIssue {
+  return {
+    severity: 'error', source: 'crossref', code: 'record.depends_on_invalid', row: n, record: n,
+    value: `r${n}_work`, detail: `${category} r${n}_work depends on removed records`,
+    message: `${category} r${n}_work depends on removed records`,
+    params: { category, identifier: `r${n}_work`, referrers: referrer }
   }
 }
 
@@ -87,5 +100,31 @@ describe('reference.pruned', () => {
     expect(c.countBySeverity('info')).toBe(3)
     expect(c.countBySeverity('error')).toBe(0)
     expect(c.countBySeverity('warning')).toBe(0)
+  })
+})
+
+describe('record.depends_on_invalid', () => {
+  it('fasst die Folgemeldungen je Art zusammen, ohne Kennung und Bezug des ersten', () => {
+    const c = new IssueCollector()
+    for (const n of [5, 6, 7]) c.add(dependent(n, 'avefi:WorkVariant', `r${n}_man`))
+    c.add(dependent(9, 'avefi:Manifestation', 'r9_item'))
+    const alle = c.all().filter((i) => i.code === 'record.depends_on_invalid')
+    expect(alle).toHaveLength(2)
+    const werke = alle.find((i) => i.params?.['category'] === 'avefi:WorkVariant')!
+    expect(werke.params).toMatchObject({ count: 3, n: 3, kind: 'sammel', zeilen: '5–7' })
+    expect(werke.params?.['identifier']).toBeUndefined()
+    expect(werke.params?.['referrers']).toBeUndefined()
+    expect(werke.value).toBeUndefined()
+    expect(werke.message).toContain('3 Datensaetze der Art avefi:WorkVariant haengen von Datensaetzen ab')
+    expect(werke.message).not.toContain('gehoert kein Exemplar')
+    // Einzeln bleibt einzeln, mit Kennung und Bezug.
+    const einzeln = alle.find((i) => i.params?.['category'] === 'avefi:Manifestation')!
+    expect(einzeln.params).toMatchObject({ identifier: 'r9_work', referrers: 'r9_item' })
+  })
+
+  it('zaehlt jeden entfernten Satz weiter als Fehler', () => {
+    const c = new IssueCollector()
+    for (const n of [5, 6, 7]) c.add(dependent(n, 'avefi:WorkVariant', `r${n}_man`))
+    expect(c.countBySeverity('error')).toBe(3)
   })
 })

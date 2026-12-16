@@ -142,11 +142,18 @@ export type { AvefiNode }
  * Verweis auf einen entfernten Satz wurde gestrichen, weil ein gueltiger
  * Verweis bleibt. Ohne Buendelung schoebe eine Lieferung mit vielen toten
  * Verweisen die echten Fehler aus der Obergrenze des Collectors.
+ *
+ * `record.depends_on_invalid` ist die Folgemeldung: Ein Satz haengt an einem,
+ * der wegen eines Fehlers entfernt wurde, und faellt mit ihm. Der eigentliche
+ * Fehler steht schon einzeln im Bericht; die Folgen standen je Satz verteilt
+ * zwischen den Sammeleintraegen (Luca, #58, Nachtest 16.12.2026). Sie werden
+ * deshalb je Art gebuendelt.
  */
 const BUENDEL_CODES = new Set([
   'record.workTypeDefaulted',
   'no_items_associated',
   'record.dangling',
+  'record.depends_on_invalid',
   'reference.pruned'
 ])
 
@@ -155,7 +162,16 @@ const BUENDEL_CODES = new Set([
  * …r1_work gehoert kein Exemplar“). Gebuendelt waere der Satz falsch; sie
  * bekommen `kind: 'sammel'` und damit einen eigenen Satz in der Oberflaeche.
  */
-const SAMMELSATZ = new Set(['no_items_associated', 'record.dangling'])
+const SAMMELSATZ = new Set(['no_items_associated', 'record.dangling', 'record.depends_on_invalid'])
+
+/** Der deutsche Rueckfallsatz eines Sammeleintrags; die Oberflaeche uebersetzt. */
+function sammelsatz(code: string, count: number, art: string): string {
+  if (code === 'record.depends_on_invalid') {
+    return `${count} Datensaetze der Art ${art} haengen von Datensaetzen ab, die wegen eines Fehlers`
+      + ' entfernt wurden, und werden deshalb ebenfalls entfernt.'
+  }
+  return `Zu ${count} Datensaetzen der Art ${art} gehoert kein Exemplar.`
+}
 
 /** So viele Zeilennummern nimmt ein Sammeleintrag hoechstens auf. */
 const MAX_ZEILEN = 2000
@@ -268,10 +284,12 @@ export class IssueCollector {
         // `key` im alten Bericht, `identifier` seit dem Berichtsvertrag.
         delete params['key']
         delete params['identifier']
+        // Wovon der erste Satz abhing, gilt nicht fuer die anderen.
+        delete params['referrers']
         out.push({
           ...rest,
           params: { ...params, kind: 'sammel', n: count },
-          message: `Zu ${count} Datensaetzen der Art ${String(issue.params?.['category'] ?? '')} gehoert kein Exemplar.`
+          message: sammelsatz(String(issue.code), count, String(issue.params?.['category'] ?? ''))
             + (spannen !== '' ? ` Zeilen: ${spannen}.` : '') + examples
         })
         continue

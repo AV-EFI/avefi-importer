@@ -539,6 +539,7 @@
       "record_dangling": "No item belongs to the record {category} {identifier}. AVefi requires a manifestation with an item beneath a work, and an item beneath a manifestation.",
       "record_dangling__sammel": "No item belongs to one record of type {category}. AVefi requires a manifestation with an item beneath a work, and an item beneath a manifestation. | No item belongs to {n} records of type {category}. AVefi requires a manifestation with an item beneath a work, and an item beneath a manifestation.",
       "record_depends_on_invalid": "The record {category} {identifier} depends on records that were removed because of an error ({referrers}), so it is removed as well.",
+      "record_depends_on_invalid__sammel": "One record of type {category} depends on records that were removed because of an error, so it is removed as well. | {n} records of type {category} depend on records that were removed because of an error, so they are removed as well.",
       "record_missing_identifier": "The record has no identifier (has_identifier).",
       "record_unparseable": "The record does not match the AVefi model and could not be loaded.",
       "reference_cycle": "A reference cycle links {members} via {relations}. Cyclic references cannot be resolved.",

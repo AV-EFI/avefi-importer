@@ -178,6 +178,11 @@ der übrige Satz bestehen: avefi-validate streicht nur den toten Verweis, solang
 mindestens ein gültiger Verweis bleibt. Der Bericht nennt das `reference.pruned` und
 zählt es als Hinweis, nicht als Fehler.
 
+Bleibt kein gültiger Verweis, wird auch der verweisende Satz entfernt
+(`record.depends_on_invalid`). Das ist eine Folgemeldung: Behoben wird der Fehler am
+entfernten Satz, der im Bericht einzeln steht. Betrifft es mehrere Sätze derselben Art,
+steht die Folgemeldung einmal, mit der Zahl und den betroffenen Zeilen.
+
 ### Kein Exemplar zur Manifestation
 
 Zu einer Manifestation gehört kein Exemplar, oder auf ein Werk verweist keine
