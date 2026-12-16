@@ -135,7 +135,7 @@
       "openMapping": "Zuordnung bearbeiten",
       "openSheets": "Tabellenblatt wählen",
       "draftWarning": "Dieser Zwischenstand ist nicht gegen das AVefi-Schema geprüft. Er dient allein der Fehlersuche und darf nicht weitergegeben werden.",
-      "editedUnchecked": "Darin sind {count} von Hand bearbeiteter Datensatz, der beim Speichern nicht ohne Fehler geprüft wurde. Erneut speichern prüft ihn. | Darin sind {count} von Hand bearbeitete Datensätze, die beim Speichern nicht ohne Fehler geprüft wurden. Erneut speichern prüft sie.",
+      "editedUnchecked": "Darin ist {count} von Hand bearbeiteter Datensatz, der beim Speichern nicht ohne Fehler geprüft wurde. Erneut speichern prüft ihn. | Darin sind {count} von Hand bearbeitete Datensätze, die beim Speichern nicht ohne Fehler geprüft wurden. Erneut speichern prüft sie.",
       "workerMessage": "Meldung der Verarbeitung",
       "stage": "Fehlgeschlagen bei: {stage}",
       "stageUnknown": "Die Verarbeitung ist fehlgeschlagen.",
