@@ -6,10 +6,10 @@
  * Schemapruefung waere eine zweite Wahrheit, die sich vom Original entfernen
  * wuerde, sobald das Schema sich aendert.
  *
- * Der Dienst gibt den Bericht nach Vertrag 1.1 zurueck. Diese Datei uebersetzt
- * ihn in die Sprache des Importers: Vertragsdiagnose -> ValidationIssue,
- * Vertragslabel -> Knotennummer und Quellzeile. Der Vertrag selbst bleibt
- * unveraendert; `params` wird nicht umgeschrieben.
+ * Der Dienst gibt den Bericht seines Pakets unveraendert zurueck. Diese Datei
+ * uebersetzt ihn in die Sprache des Importers: Vertragsdiagnose ->
+ * ValidationIssue, Vertragslabel -> Knotennummer und Quellzeile. Der Vertrag
+ * selbst bleibt unveraendert; `params` wird nicht umgeschrieben.
  */
 import { readFile } from 'node:fs/promises'
 import type { IssueSource, ValidationIssue } from '#shared/types/domain'
@@ -31,7 +31,7 @@ import type {
  * ausgewertet. Ein stillschweigend fortgeschriebener Vertrag war die Ursache
  * des 500ers, den diese Umstellung behebt.
  */
-export const EXPECTED_REPORT_CONTRACT = '1.1'
+export const EXPECTED_REPORT_CONTRACT = '2.0'
 
 /** Nur der Importer erzeugt diesen Code; er steht nicht in der Oberflaeche. */
 export const IMPORTER_ONLY_CODES = ['validation_unavailable'] as const
@@ -55,7 +55,6 @@ export const REMOVAL_ONLY_CODES: ReadonlySet<ReportCode> = new Set(['record.inva
  */
 export const REPORT_SOURCES: Readonly<Record<Exclude<ReportCode, 'record.invalid'>, IssueSource>> = {
   'access_status.removed_without_pid': 'schema',
-  'analytic.parent_without_items': 'crossref',
   'analytic.referenced_by_manifestation': 'crossref',
   'analytic.without_parent': 'crossref',
   'date.invalid': 'schema',
@@ -72,6 +71,7 @@ export const REPORT_SOURCES: Readonly<Record<Exclude<ReportCode, 'record.invalid
   'record.missing_identifier': 'schema',
   'record.unparseable': 'schema',
   'reference.cycle': 'crossref',
+  'reference.pruned': 'crossref',
   'reference.unresolved': 'crossref',
   'schema.violation': 'schema',
   'title.primary_type': 'schema',
@@ -325,11 +325,15 @@ function textValue(value: unknown): string | undefined {
 /** Die Werte, die die Oberflaeche neben dem Satz als „Wert" zeigt. */
 function issueValue(diagnostic: ContractDiagnostic): string | undefined {
   const display = diagnostic.display ?? {}
+  // `reference` vor `identifier`: Bei `reference.pruned` ist `identifier` der
+  // Datensatz selbst und `reference` das gestrichene Ziel; bei
+  // `analytic.referenced_by_manifestation` zeigt `reference` auf das Werk.
+  // Angezeigt werden soll jeweils das Ziel, nicht der Traeger.
   return textValue(display['value'])
     ?? textValue(diagnostic.params?.['value'])
     ?? textValue(diagnostic.params?.['date'])
-    ?? textValue(diagnostic.params?.['identifier'])
     ?? textValue(diagnostic.params?.['reference'])
+    ?? textValue(diagnostic.params?.['identifier'])
     ?? textValue(diagnostic.params?.['found'])
 }
 

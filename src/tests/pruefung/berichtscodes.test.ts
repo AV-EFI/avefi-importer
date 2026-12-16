@@ -61,6 +61,7 @@ const DISPLAY_KEYS = ['allowed', 'expected', 'extra', 'field', 'kind', 'limit', 
  * werden nicht geloescht, damit alte Berichte lesbar bleiben.
  */
 const LEGACY = new Set([
+  'analytic_parent_without_items',
   'authority_in_name',
   'dangling_reference',
   'hint_noPrimaryTitle',

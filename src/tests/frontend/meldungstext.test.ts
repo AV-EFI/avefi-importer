@@ -83,6 +83,43 @@ describe('befund', () => {
     )
   })
 
+  it('sagt beim Sammelsatz „record.dangling“, was AVefi verlangt', () => {
+    const issue: ValidationIssue = {
+      severity: 'error', code: 'record.dangling', source: 'crossref', row: 1,
+      message: 'Zu 2 Datensaetzen der Art avefi:WorkVariant gehoert kein Exemplar.',
+      params: { category: 'avefi:WorkVariant', count: 2, n: 2, kind: 'sammel', zeilen: '1–2', beispiele: 'a, b' }
+    }
+    expect(fuer('de').befund(issue)).toBe(
+      'Zu 2 Datensätzen der Art avefi:WorkVariant gehört kein Exemplar. AVefi verlangt unter einem Werk '
+      + 'eine Manifestation mit Exemplar, unter einer Manifestation ein Exemplar. Zeilen: 1–2. Beispiele: a, b.'
+    )
+    expect(fuer('en').befund(issue)).toBe(
+      'No item belongs to 2 records of type avefi:WorkVariant. AVefi requires a manifestation with an item '
+      + 'beneath a work, and an item beneath a manifestation. Rows: 1–2. Examples: a, b.'
+    )
+  })
+
+  it('nennt beim gestrichenen Verweis das Ziel statt den eigenen Datensatz', () => {
+    const issue: ValidationIssue = {
+      severity: 'info', code: 'reference.pruned', source: 'crossref', row: 1,
+      value: 'avefi:LocalResource.dead',
+      message: 'reference to removed record avefi:LocalResource.dead was pruned',
+      params: {
+        attribute: 'is_manifestation_of', identifier: 'm1', reference: 'avefi:LocalResource.dead',
+        count: 3, zeilen: '1–3'
+      }
+    }
+    expect(fuer('de').befund(issue)).toBe(
+      'Der Verweis avefi:LocalResource.dead zeigte auf einen Satz, der wegen eines Fehlers entfernt wurde. '
+      + 'Er wurde gestrichen, weil in einem mehrwertigen Feld ein gültiger Verweis bleibt. '
+      + 'Betrifft 3 Datensätze. Zeilen: 1–3.'
+    )
+    expect(fuer('en').befund(issue)).toBe(
+      'The reference avefi:LocalResource.dead pointed to a record that was removed because of an error. '
+      + 'It was pruned because a valid reference remains in a multi-valued field. Affects 3 records. Rows: 1–3.'
+    )
+  })
+
   it('nennt bei gebuendelten Meldungen der Konvertierung die Zeilen', () => {
     const issue: ValidationIssue = {
       severity: 'info', code: 'record.workTypeDefaulted', message: 'Die Werkart …', row: 1,

@@ -1,7 +1,7 @@
 /*
  * Der Weg vom Vertrag in die Sprache des Importers.
  *
- * Der Pruefdienst liefert einen Bericht nach Vertrag 1.1 und identifiziert
+ * Der Pruefdienst liefert einen Bericht nach dem Berichtsvertrag und identifiziert
  * Datensaetze nur ueber ihr Label (`WorkVariant.w1`, `Manifestation.m1`,
  * `item[3]`). Der Importer braucht Knotennummer und Quellzeile. Diese Datei
  * prueft die Uebersetzung: genau ein Aufruf fuer die ganze Lieferung, ein

@@ -8,7 +8,6 @@
 
 export const REPORT_CODES = [
   "access_status.removed_without_pid",
-  "analytic.parent_without_items",
   "analytic.referenced_by_manifestation",
   "analytic.without_parent",
   "date.invalid",
@@ -26,6 +25,7 @@ export const REPORT_CODES = [
   "record.missing_identifier",
   "record.unparseable",
   "reference.cycle",
+  "reference.pruned",
   "reference.unresolved",
   "schema.violation",
   "title.primary_type",
@@ -34,6 +34,7 @@ export const REPORT_CODES = [
 
 export const REPORT_SEVERITIES = [
   "error",
+  "info",
   "warning"
 ] as const
 
@@ -52,8 +53,7 @@ export type ReportEnvelopeKey = (typeof REPORT_ENVELOPE_KEYS)[number]
 
 export const REPORT_PARAMS: Readonly<Record<ReportCode, readonly string[]>> = {
   "access_status.removed_without_pid": ["status"],
-  "analytic.parent_without_items": [],
-  "analytic.referenced_by_manifestation": [],
+  "analytic.referenced_by_manifestation": ["identifier","reference"],
   "analytic.without_parent": ["identifier","parent"],
   "date.invalid": ["date"],
   "date.period_order": ["date","end","start"],
@@ -70,6 +70,7 @@ export const REPORT_PARAMS: Readonly<Record<ReportCode, readonly string[]>> = {
   "record.missing_identifier": [],
   "record.unparseable": ["errors","index"],
   "reference.cycle": ["members","relations"],
+  "reference.pruned": ["attribute","identifier","reference"],
   "reference.unresolved": ["reference"],
   "schema.violation": ["expected","keyword"],
   "title.primary_type": ["allowed","found"],
@@ -78,8 +79,7 @@ export const REPORT_PARAMS: Readonly<Record<ReportCode, readonly string[]>> = {
 
 export const REPORT_POINTERS: Readonly<Record<ReportCode, readonly string[]>> = {
   "access_status.removed_without_pid": ["/has_access_status"],
-  "analytic.parent_without_items": [],
-  "analytic.referenced_by_manifestation": [],
+  "analytic.referenced_by_manifestation": ["/is_manifestation_of"],
   "analytic.without_parent": ["/is_part_of"],
   "date.invalid": ["/has_event/*/has_date"],
   "date.period_order": ["/has_event/*/has_date"],
@@ -96,6 +96,7 @@ export const REPORT_POINTERS: Readonly<Record<ReportCode, readonly string[]>> = 
   "record.missing_identifier": ["/has_identifier"],
   "record.unparseable": ["<none>"],
   "reference.cycle": ["/is_derivative_of","/is_part_of","/is_variant_of"],
+  "reference.pruned": ["/is_manifestation_of","/is_part_of","/is_variant_of"],
   "reference.unresolved": ["<none>"],
   "schema.violation": ["/described_by/*/has_source_key/*","/has_alternative_title/*/has_name","/has_duration","/has_event/*","/has_identifier/*","/has_primary_title/has_name","/is_manifestation_of/*"],
   "title.primary_type": ["/has_primary_title/type"],

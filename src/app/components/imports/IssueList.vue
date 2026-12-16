@@ -95,8 +95,8 @@ const HANDBUCH: Record<string, string> = {
   rule_invalid_value: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
   missing_identifier: '03-bearbeiten-und-validieren#kennung-fehlt',
   validation_unavailable: '03-bearbeiten-und-validieren#die-schemapruefung-war-nicht-moeglich',
-  // Berichtsvertrag 1.1. Die Absaetze des Handbuchs sind auf avefi-validate
-  // umbenannt; die Anker folgen.
+  // Die Absaetze des Handbuchs sind auf avefi-validate umbenannt; die Anker
+  // folgen.
   schema_violation: '03-bearbeiten-und-validieren#verstoss-gegen-das-avefi-schema',
   date_invalid: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
   date_period_order: '03-bearbeiten-und-validieren#avefi-validate-lehnt-den-datensatz-ab',
@@ -107,8 +107,9 @@ const HANDBUCH: Record<string, string> = {
   record_unparseable: '03-bearbeiten-und-validieren#avefi-validate-kann-den-datensatz-nicht-laden',
   record_missing_identifier: '03-bearbeiten-und-validieren#kennung-fehlt',
   reference_unresolved: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
-  // Kein Exemplar und kein Verweis darauf: der Fall „Kein Exemplar“, nicht
-  // „Verweis zeigt ins Leere“ (das ist reference.unresolved).
+  reference_pruned: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
+  // Kein Exemplar: der Fall „Kein Exemplar“, nicht „Verweis zeigt ins Leere“
+  // (das ist reference.unresolved).
   record_dangling: '03-bearbeiten-und-validieren#kein-exemplar-zur-manifestation',
   record_depends_on_invalid: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',
   reference_cycle: '03-bearbeiten-und-validieren#verweis-zeigt-ins-leere',

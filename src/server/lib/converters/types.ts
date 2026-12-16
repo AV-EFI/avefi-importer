@@ -137,8 +137,18 @@ export type { AvefiNode }
  * fehlte der neue Code hier, und die Sammelmeldung aus #53 zerfiel wieder in
  * eine Zeile je Datensatz. Verweise, die ins Leere zeigen, heissen im Vertrag
  * `reference.unresolved` und bleiben einzeln.
+ *
+ * `reference.pruned` ist seit dem Berichtsvertrag 2.0 ein Hinweis (`info`): Ein
+ * Verweis auf einen entfernten Satz wurde gestrichen, weil ein gueltiger
+ * Verweis bleibt. Ohne Buendelung schoebe eine Lieferung mit vielen toten
+ * Verweisen die echten Fehler aus der Obergrenze des Collectors.
  */
-const BUENDEL_CODES = new Set(['record.workTypeDefaulted', 'no_items_associated', 'record.dangling'])
+const BUENDEL_CODES = new Set([
+  'record.workTypeDefaulted',
+  'no_items_associated',
+  'record.dangling',
+  'reference.pruned'
+])
 
 /**
  * Sammeleintraege, deren Einzelsatz ein Objekt nennt („Zu avefi:WorkVariant
@@ -206,8 +216,10 @@ export class IssueCollector {
 
   private kette(issue: ValidationIssue): void {
     // Die Art gehoert in den Schluessel: Werke ohne Exemplar und
-    // Manifestationen ohne Exemplar sind zwei Befunde.
-    const art = issue.params?.['category'] ?? ''
+    // Manifestationen ohne Exemplar sind zwei Befunde. `reference.pruned`
+    // traegt keine `category`, sondern die betroffene Beziehung
+    // (`is_manifestation_of`, `is_part_of`, `is_variant_of`).
+    const art = issue.params?.['category'] ?? issue.params?.['attribute'] ?? ''
     const key = `${issue.severity}|${issue.code ?? ''}|${issue.sourceField ?? ''}|${art}`
     const found = this.ketten.get(key)
     if (found === undefined) {
@@ -253,7 +265,7 @@ export class IssueCollector {
         // Der Einzelsatz nennt ein Objekt; der Sammelsatz nennt die Zahl.
         // Den Wert des ersten Objekts weglassen, sonst stuende er fuer alle.
         const { value: _erster, ...rest } = issue
-        // `key` im alten Vertrag, `identifier` im Berichtsvertrag 1.1.
+        // `key` im alten Bericht, `identifier` seit dem Berichtsvertrag.
         delete params['key']
         delete params['identifier']
         out.push({

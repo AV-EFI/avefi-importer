@@ -6,6 +6,11 @@
  * den alten Code, und die Sammelmeldung aus #53 zerfiel wieder in eine Zeile
  * je Datensatz. Gefunden am 11.12.2026 bei einer Konvertierung ohne
  * Exemplarspalten: fuenf Werke, fuenf einzelne Fehler.
+ *
+ * Seit dem Berichtsvertrag 2.0 kommt der Hinweis `reference.pruned` hinzu: Ein
+ * toter Verweis in einem mehrwertigen Feld wird gestrichen, statt den ganzen
+ * Satz zu entfernen. Er zaehlt als `info` und wird je Beziehung gebuendelt,
+ * damit er die Obergrenze des Collectors nicht fuellt.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -18,6 +23,15 @@ function dangling(n: number, category: string): ValidationIssue {
     value: `r${n}_work`, detail: `no items associated with ${category} r${n}_work`,
     message: `no items associated with ${category} r${n}_work`,
     params: { category, identifier: `r${n}_work` }
+  }
+}
+
+function pruned(n: number, attribute: string, reference: string): ValidationIssue {
+  return {
+    severity: 'info', source: 'crossref', code: 'reference.pruned', row: n, record: n,
+    value: reference, detail: `reference to removed record ${reference} was pruned`,
+    message: `reference to removed record ${reference} was pruned`,
+    params: { attribute, identifier: `r${n}_man`, reference }
   }
 }
 
@@ -52,5 +66,26 @@ describe('record.dangling', () => {
       })
     }
     expect(c.all().filter((i) => i.code === 'reference.unresolved')).toHaveLength(2)
+  })
+})
+
+describe('reference.pruned', () => {
+  it('buendelt je Beziehung, weil der Code keine category traegt', () => {
+    const c = new IssueCollector()
+    for (const n of [1, 2, 3]) c.add(pruned(n, 'is_manifestation_of', `dead${n}`))
+    c.add(pruned(4, 'is_part_of', 'dead4'))
+    const alle = c.all().filter((i) => i.code === 'reference.pruned')
+    expect(alle).toHaveLength(2)
+    const manifestation = alle.find((i) => i.params?.['attribute'] === 'is_manifestation_of')!
+    expect(manifestation.params).toMatchObject({ count: 3, zeilen: '1–3', beispiele: 'dead1, dead2, dead3' })
+    expect(manifestation.value).toBe('dead1')
+  })
+
+  it('bleibt ein Hinweis und zaehlt nicht als Fehler', () => {
+    const c = new IssueCollector()
+    for (const n of [1, 2, 3]) c.add(pruned(n, 'is_manifestation_of', `dead${n}`))
+    expect(c.countBySeverity('info')).toBe(3)
+    expect(c.countBySeverity('error')).toBe(0)
+    expect(c.countBySeverity('warning')).toBe(0)
   })
 })

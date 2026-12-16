@@ -252,6 +252,22 @@ class Regeln(unittest.TestCase):
         self.assertEqual(diagnostic["params"]["reference"], "avefi:LocalResource.nope")
         self.assertIsNone(diagnostic["pointer"])
 
+    def test_toter_verweis_wird_gestrichen(self):
+        # Ein Verweis auf einen entfernten Satz faellt weg, weil ein gueltiger
+        # Verweis bleibt; der Traeger bleibt bestehen. Das ist ein Hinweis.
+        dead = copy.deepcopy(WORK)
+        dead["has_identifier"] = [_local("dead")]
+        dead["has_primary_title"] = {"type": "PreferredTitle", "has_name": ""}
+        manifestation = copy.deepcopy(MANIFESTATION)
+        manifestation["is_manifestation_of"] = [_local("dead"), _local("w1")]
+        file_report = _file(_report([dead, WORK, manifestation, ITEM]))
+        diagnostic = _diagnostic(file_report, "reference.pruned")
+
+        self.assertEqual(diagnostic["severity"], "info")
+        self.assertEqual(diagnostic["params"]["attribute"], "is_manifestation_of")
+        self.assertEqual(diagnostic["params"]["reference"], "avefi:LocalResource.dead")
+        self.assertTrue(_pointer_matches("reference.pruned", diagnostic["pointer"]))
+
     def test_zyklus(self):
         file_report = _file(_report([_analytic("w1", "w2"), _analytic("w2", "w1")]))
         diagnostic = _diagnostic(file_report, "reference.cycle")

@@ -207,7 +207,7 @@ export interface ImportReport {
   schemaVersion?: string
   /** Paket, das geprueft hat (`avefi_schema`). */
   validatorPackage?: string
-  /** Fassung des Berichtsvertrags, z. B. `1.1`. */
+  /** Fassung des Berichtsvertrags, z. B. `2.0`. */
   reportContract?: string
   /** Pruefsumme des Schemadokuments, fuer die Reproduzierbarkeit. */
   schemaSha256?: string

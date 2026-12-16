@@ -46,7 +46,6 @@
   },
   "codes": [
     "access_status.removed_without_pid",
-    "analytic.parent_without_items",
     "analytic.referenced_by_manifestation",
     "analytic.without_parent",
     "date.invalid",
@@ -64,6 +63,7 @@
     "record.missing_identifier",
     "record.unparseable",
     "reference.cycle",
+    "reference.pruned",
     "reference.unresolved",
     "schema.violation",
     "title.primary_type",
@@ -80,8 +80,10 @@
     "access_status.removed_without_pid": [
       "status"
     ],
-    "analytic.parent_without_items": [],
-    "analytic.referenced_by_manifestation": [],
+    "analytic.referenced_by_manifestation": [
+      "identifier",
+      "reference"
+    ],
     "analytic.without_parent": [
       "identifier",
       "parent"
@@ -128,6 +130,11 @@
       "members",
       "relations"
     ],
+    "reference.pruned": [
+      "attribute",
+      "identifier",
+      "reference"
+    ],
     "reference.unresolved": [
       "reference"
     ],
@@ -149,8 +156,9 @@
     "access_status.removed_without_pid": [
       "/has_access_status"
     ],
-    "analytic.parent_without_items": [],
-    "analytic.referenced_by_manifestation": [],
+    "analytic.referenced_by_manifestation": [
+      "/is_manifestation_of"
+    ],
     "analytic.without_parent": [
       "/is_part_of"
     ],
@@ -191,6 +199,11 @@
       "/is_part_of",
       "/is_variant_of"
     ],
+    "reference.pruned": [
+      "/is_manifestation_of",
+      "/is_part_of",
+      "/is_variant_of"
+    ],
     "reference.unresolved": [
       "<none>"
     ],
@@ -214,6 +227,7 @@
   },
   "severities": [
     "error",
+    "info",
     "warning"
   ]
 }

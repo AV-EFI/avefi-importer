@@ -244,7 +244,7 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
   /*
    * Die ausgelieferte Datei in einem Zug pruefen. Der Dienst kennt den ganzen
    * Bestand, also auch Eindeutigkeit, Verweise, Zyklen und die Streichung
-   * abhaengiger Saetze. Das Ergebnis ist der Bericht nach Vertrag 1.1.
+   * abhaengiger Saetze. Das Ergebnis ist der Bericht des Pruefdienstes.
    */
   const outcome = await reportFile(avefiPath(record.id), 120_000, { rows: nodeRows })
   if (outcome.unavailable !== null) validationUnavailable = outcome.unavailable
