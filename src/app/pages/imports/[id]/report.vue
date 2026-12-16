@@ -109,6 +109,9 @@ function percent(entry: { filled: number; total: number }): number {
 
         <p v-if="item.hasAvefi && !item.validated" class="ui-alert" style="margin-bottom:16px">
           {{ t('imports.detail.draftWarning') }}
+          <template v-if="(item.editedUnchecked ?? 0) > 0">
+            {{ t('imports.detail.editedUnchecked', { count: item.editedUnchecked }, item.editedUnchecked ?? 0) }}
+          </template>
         </p>
 
         <div v-if="summary !== null" class="grid2" style="grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px">

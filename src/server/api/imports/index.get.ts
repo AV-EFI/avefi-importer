@@ -7,7 +7,7 @@
  */
 import { db } from '../../db'
 import { countImports, listImports } from '../../lib/imports'
-import { editedCounts } from '../../lib/records'
+import { editedCounts, KEINE_BEARBEITUNG, type Bearbeitung } from '../../lib/records'
 import { isTabular, type FormatDetail, type ImportRow, type Severity } from '#shared/types/domain'
 import { requireInstitution } from './_lib'
 
@@ -30,6 +30,8 @@ export interface ImportListItem {
   tabular: boolean
   /** Von Hand bearbeitete Datensaetze — die Rueckfrage beim Neukonvertieren nennt die Zahl. */
   edited: number
+  /** Davon beim letzten Speichern nicht ohne Fehler geprueft (#28). */
+  editedUnchecked: number
   hasReport: boolean
   issues: Record<Severity, number>
   hasSheets: boolean
@@ -52,7 +54,9 @@ export interface ImportListItem {
   profileVersion: number | null
 }
 
-export function toListItem(row: ImportRow, edited: number, profileVersion: number | null = null): ImportListItem {
+export function toListItem(
+  row: ImportRow, bearbeitung: Bearbeitung, profileVersion: number | null = null
+): ImportListItem {
   const report = row.report_json as (ImportRow['report_json'] & { stage?: string; sheets?: unknown[] }) | null
   const issues: Record<Severity, number> = { error: 0, warning: 0, info: 0 }
   // Ein Sammeleintrag zaehlt so oft, wie er Vorkommen buendelt: „52 Beanstandungen“
@@ -81,7 +85,8 @@ export function toListItem(row: ImportRow, edited: number, profileVersion: numbe
     error_count: row.error_count,
     created_at: row.created_at,
     tabular: isTabular(row.base_format),
-    edited,
+    edited: bearbeitung.edited,
+    editedUnchecked: bearbeitung.unchecked,
     hasReport: report !== null,
     issues,
     hasSheets: Array.isArray(report?.sheets) && report.sheets.length > 0,
@@ -95,7 +100,9 @@ export function toListItem(row: ImportRow, edited: number, profileVersion: numbe
      */
     canReconvert: settled && (row.mapping_profile_id !== null || row.format_profile_id !== null),
     hasAvefi,
-    validated: converted && issues.error === 0,
+    // Handbearbeitete Datensaetze stehen im Export (#28); sie muessen die
+    // Pruefung beim Speichern bestanden haben.
+    validated: converted && issues.error === 0 && bearbeitung.unchecked === 0,
     stale: settled
       && row.mapping_version !== null
       && profileVersion !== null
@@ -186,7 +193,7 @@ export default defineEventHandler(async (event) => {
 
   const alle = rows.map((r) => toListItem(
     r,
-    edited[r.id] ?? 0,
+    edited[r.id] ?? KEINE_BEARBEITUNG,
     r.mapping_profile_id !== null ? versions.get(r.mapping_profile_id) ?? null : null
   ))
 

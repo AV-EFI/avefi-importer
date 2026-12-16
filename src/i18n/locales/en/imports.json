@@ -181,7 +181,8 @@
         "none": "none",
         "unknown": "not recorded",
         "openProfile": "View profile"
-      }
+      },
+      "editedUnchecked": "It contains {count} hand-edited record that did not pass the check when it was saved. Saving it again checks it. | It contains {count} hand-edited records that did not pass the check when they were saved. Saving them again checks them."
     },
     "stage": {
       "worker/download": "Fetching the file",

@@ -10,7 +10,10 @@
  *     Nachvollziehbarkeit und darf durch eine Handbearbeitung nicht verschwinden.
  *  3. Geprueft wird beim Dienst avefi-validate, nicht hier. Gespeichert wird trotzdem:
  *     Ein Zwischenstand, der noch nicht schemakonform ist, muss sich sichern
- *     lassen, sonst geht Arbeit verloren. Die Beanstandungen kommen mit zurueck.
+ *     lassen, sonst geht Arbeit verloren. Die Beanstandungen kommen mit zurueck,
+ *     das Ergebnis (geprueft ohne Fehler: ja/nein) steht im Datensatz. Der
+ *     Export nimmt bearbeitete Datensaetze aus der Tabelle und gilt nur dann
+ *     als geprueft, wenn jeder davon die Pruefung bestanden hat (#28).
  */
 import { z } from 'zod'
 import type { AvefiNode } from '#shared/types/domain'
@@ -57,18 +60,21 @@ export default defineEventHandler(async (event): Promise<SaveResponse> => {
 
   const record = { work, manifestations, items }
 
+  // Erst pruefen, dann speichern: Das Ergebnis wandert mit in den Datensatz und
+  // entscheidet, ob die Ausgabedatei mit diesem Stand als geprueft gilt (#28).
+  const nodes = [work, ...manifestations, ...items] as Record<string, unknown>[]
+  const check = await reportDocument(JSON.stringify(nodes), 20_000)
+  const pruefungOk = check.unavailable === null && !check.issues.some((i) => i.severity === 'error')
+
   await saveRecord(sql, recordId, row.id, {
     work,
     manifestations,
     items,
     source: sourceOf(existing, row.filename)
-  })
+  }, pruefungOk)
 
   const saved = await findRecord(sql, recordId, row.id)
   const stored = saved === null ? canonicalOf(existing) : canonicalOf(saved)
-
-  const nodes = [work, ...manifestations, ...items] as Record<string, unknown>[]
-  const check = await reportDocument(JSON.stringify(nodes), 20_000)
 
   return {
     ok: true,

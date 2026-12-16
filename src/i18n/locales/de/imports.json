@@ -181,7 +181,8 @@
         "none": "keins",
         "unknown": "nicht aufgezeichnet",
         "openProfile": "Profil ansehen"
-      }
+      },
+      "editedUnchecked": "Darin sind {count} von Hand bearbeiteter Datensatz, der beim Speichern nicht ohne Fehler geprüft wurde. Erneut speichern prüft ihn. | Darin sind {count} von Hand bearbeitete Datensätze, die beim Speichern nicht ohne Fehler geprüft wurden. Erneut speichern prüft sie."
     },
     "stage": {
       "worker/download": "Herunterladen der Datei",
