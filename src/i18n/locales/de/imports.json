@@ -539,6 +539,7 @@
       "record_dangling": "Zum Datensatz {category} {identifier} gehört kein Exemplar. AVefi verlangt unter einem Werk eine Manifestation mit Exemplar, unter einer Manifestation ein Exemplar.",
       "record_dangling__sammel": "Zu einem Datensatz der Art {category} gehört kein Exemplar. AVefi verlangt unter einem Werk eine Manifestation mit Exemplar, unter einer Manifestation ein Exemplar. | Zu {n} Datensätzen der Art {category} gehört kein Exemplar. AVefi verlangt unter einem Werk eine Manifestation mit Exemplar, unter einer Manifestation ein Exemplar.",
       "record_depends_on_invalid": "Der Datensatz {category} {identifier} hängt von Datensätzen ab, die wegen eines Fehlers entfernt wurden ({referrers}), und wird deshalb ebenfalls entfernt.",
+      "record_depends_on_invalid__sammel": "Ein Datensatz der Art {category} hängt von Datensätzen ab, die wegen eines Fehlers entfernt wurden, und wird deshalb ebenfalls entfernt. | {n} Datensätze der Art {category} hängen von Datensätzen ab, die wegen eines Fehlers entfernt wurden, und werden deshalb ebenfalls entfernt.",
       "record_missing_identifier": "Der Datensatz hat keine Kennung (has_identifier).",
       "record_unparseable": "Der Datensatz entspricht nicht dem AVefi-Modell und konnte nicht geladen werden.",
       "reference_cycle": "Ein Verweiszyklus verbindet {members} über {relations}. Zyklische Verweise lassen sich nicht auflösen.",
