@@ -57,12 +57,12 @@ docker run --rm --network host \
   -v /var/www/avefi-importer/src:/app -w /app \
   -e A11Y_BASE=https://avefiimporter.goo1.de \
   -e A11Y_USER="$A11Y_USER" -e A11Y_PASS="$A11Y_PASS" \
-  mcr.microsoft.com/playwright:v1.50.0-noble node tests/a11y/axe.mjs
+  mcr.microsoft.com/playwright:v1.66.0-noble node tests/a11y/axe.mjs
 ```
 
 Voraussetzung sind die Entwicklungsabhaengigkeiten `axe-core` und
 `playwright-core` (`npm install`). Der Browser kommt aus dem Abbild;
-`playwright-core` ist deshalb auf `1.50.0` festgenagelt — eine andere Version
+`playwright-core` ist deshalb auf `1.66.0` festgenagelt — eine andere Version
 sucht eine Chromium-Ausgabe, die im Abbild nicht liegt.
 
 Stellschrauben:
@@ -172,7 +172,7 @@ docker run -d --name oberflaeche --ipc=host --shm-size=1g --network host \
   -e OBF_BASE=https://avefiimporter.goo1.de \
   -e OBF_USER="$OBF_USER" -e OBF_PASS="$OBF_PASS" \
   -e OBF_COMMIT=$(git -C /var/www/avefi-importer rev-parse --short HEAD) \
-  mcr.microsoft.com/playwright:v1.50.0-noble node tests/a11y/oberflaeche.mjs
+  mcr.microsoft.com/playwright:v1.66.0-noble node tests/a11y/oberflaeche.mjs
 docker logs -f oberflaeche
 ```
 
@@ -210,7 +210,7 @@ Ebene oberhalb von `src/` liegt und im Container nicht sichtbar ist; ohne die
 Angabe fehlt in der Uebersicht nur der Commit.
 
 Voraussetzung ist dieselbe wie bei `axe.mjs`: `playwright-core` in der Version
-`1.50.0` aus `npm install`, der Browser kommt aus dem Abbild.
+`1.66.0` aus `npm install`, der Browser kommt aus dem Abbild.
 
 ### In der Anwendung lesbar
 
