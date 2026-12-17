@@ -179,6 +179,40 @@ export async function deleteImportFiles(id: string): Promise<void> {
 }
 
 /**
+ * Ein Knoten so, wie er im Feld der Ausgabedatei steht.
+ *
+ * JSON.stringify rueckt relativ zum Knoten ein; der Knoten selbst sitzt eine
+ * Stufe tief im Feld, also wandert jede Folgezeile um zwei weiter. Der
+ * Export aus den Datensaetzen (#28) nutzt dieselbe Form, damit eine Datei mit
+ * und ohne Handbearbeitung gleich aussieht.
+ */
+export function avefiNodeText(node: unknown, erster: boolean): string {
+  const body = JSON.stringify(node, null, 2).split('\n').join('\n  ')
+  return (erster ? '\n  ' : ',\n  ') + body
+}
+
+/** Abschluss des Felds, passend zu {@link avefiNodeText}. */
+export function avefiEnde(leer: boolean): string {
+  return leer ? ']\n' : '\n]\n'
+}
+
+/**
+ * Die Ausgabedatei als Textstrom aus beliebigen Knoten, zeichengleich mit dem,
+ * was {@link AvefiWriter} fuer dieselben Knoten schreibt. Der Export nach einer
+ * Handbearbeitung (#28) entsteht so, ohne die Datei der Konvertierung zu
+ * ueberschreiben.
+ */
+export async function* avefiTextStrom(knoten: AsyncIterable<unknown>): AsyncGenerator<string> {
+  let erster = true
+  yield '['
+  for await (const node of knoten) {
+    yield avefiNodeText(node, erster)
+    erster = false
+  }
+  yield avefiEnde(erster)
+}
+
+/**
  * Schreibt avefi.v1.json im Datenstrom.
  *
  * Bei einer Lieferung mit dreihunderttausend Zeilen darf die Ausgabedatei nicht
@@ -209,10 +243,7 @@ export class AvefiWriter {
 
   async write(nodes: readonly unknown[]): Promise<void> {
     for (const node of nodes) {
-      // JSON.stringify rueckt relativ zum Knoten ein; der Knoten selbst sitzt
-      // eine Stufe tief im Feld, also wandert jede Folgezeile um zwei weiter.
-      const body = JSON.stringify(node, null, 2).split('\n').join('\n  ')
-      const text = (this.count === 0 ? '\n  ' : ',\n  ') + body
+      const text = avefiNodeText(node, this.count === 0)
       if (!this.stream.write(text)) {
         await new Promise<void>((resolve) => this.stream.once('drain', () => resolve()))
       }
@@ -225,7 +256,7 @@ export class AvefiWriter {
     if (this.closed) throw new Error('Die Ausgabedatei ist bereits geschlossen.')
     this.closed = true
     await new Promise<void>((resolve, reject) => {
-      this.stream.end(this.count === 0 ? ']\n' : '\n]\n', () => resolve())
+      this.stream.end(avefiEnde(this.count === 0), () => resolve())
       this.stream.once('error', reject)
     })
     const info = await stat(this.path)

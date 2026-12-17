@@ -382,6 +382,9 @@ const formatLabel = computed(() =>
       <div class="ui-card">
         <p v-if="item.hasAvefi && !item.validated" class="ui-alert" style="margin-bottom:12px">
           {{ t('imports.detail.draftWarning') }}
+          <template v-if="(item.editedUnchecked ?? 0) > 0">
+            {{ t('imports.detail.editedUnchecked', { count: item.editedUnchecked }, item.editedUnchecked ?? 0) }}
+          </template>
         </p>
         <p style="display:flex;gap:8px;flex-wrap:wrap">
           <a v-if="data?.hasOriginal" class="btn btn-outline btn-sm" :href="importe.originalPfad(item.id)">

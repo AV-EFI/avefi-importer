@@ -36,6 +36,8 @@ export interface ImportListItem {
   created_at: string
   tabular: boolean
   edited: number
+  /** Davon beim letzten Speichern nicht ohne Fehler geprueft (#28). */
+  editedUnchecked?: number
   hasReport: boolean
   issues: Record<Severity, number>
   hasSheets: boolean

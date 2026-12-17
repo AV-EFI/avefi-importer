@@ -146,6 +146,7 @@
       "openMapping": "Edit mapping",
       "openSheets": "Choose a sheet",
       "draftWarning": "This draft has not been validated against the AVefi schema. It exists for troubleshooting only and must not be passed on.",
+      "editedUnchecked": "It contains {count} hand-edited record that did not pass the check when it was saved. Saving it again checks it. | It contains {count} hand-edited records that did not pass the check when they were saved. Saving them again checks them.",
       "workerMessage": "Message from processing",
       "stage": "Failed at: {stage}",
       "stageUnknown": "Processing failed.",

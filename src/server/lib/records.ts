@@ -18,6 +18,12 @@ export interface RecordPayload {
     items: AvefiNode[]
   }
   source: SourceInfo
+  /**
+   * Ergebnis der Pruefung beim letzten Speichern im Editor (#28). Fehlt bei
+   * konvertierten und bei vor dem 16.12.2026 bearbeiteten Datensaetzen; ein
+   * bearbeiteter Datensatz ohne Eintrag gilt als ungeprueft.
+   */
+  pruefung?: { ok: boolean; at: string }
 }
 
 export async function deleteRecordsOfImport(sql: Sql, importId: string): Promise<void> {
@@ -88,12 +94,15 @@ export async function findRecord(sql: Sql, id: number, importId: string): Promis
 }
 
 /** Speichert einen von Hand bearbeiteten Datensatz und pflegt die Listenspalten. */
-export async function saveRecord(sql: Sql, id: number, importId: string, rec: NewRecord): Promise<void> {
+export async function saveRecord(
+  sql: Sql, id: number, importId: string, rec: NewRecord, pruefungOk: boolean | null = null
+): Promise<void> {
   const nodes = [rec.work, ...rec.manifestations, ...rec.items]
   const display = workDisplay(rec.work)
   const payload: RecordPayload = {
     avefi: { work: rec.work, manifestations: rec.manifestations, items: rec.items },
-    source: rec.source
+    source: rec.source,
+    ...(pruefungOk === null ? {} : { pruefung: { ok: pruefungOk, at: new Date().toISOString() } })
   }
   await sql`
     UPDATE records
@@ -112,20 +121,64 @@ export async function markEdited(sql: Sql, id: number, importId: string): Promis
   await sql`UPDATE records SET edited_at = now() WHERE id = ${id} AND import_id = ${importId}`
 }
 
-export async function countEdited(sql: Sql, importId: string): Promise<number> {
-  const rows = await sql<Array<{ n: string }>>`
-    SELECT COUNT(*) AS n FROM records WHERE import_id = ${importId} AND edited_at IS NOT NULL`
-  return Number(rows[0]?.n ?? 0)
+/**
+ * Wie viele Datensaetze von Hand bearbeitet sind, und wie viele davon beim
+ * Speichern nicht ohne Fehler geprueft wurden. Beides zaehlt fuer die Frage,
+ * ob die Ausgabedatei als geprueft gelten darf (#28).
+ */
+export interface Bearbeitung {
+  edited: number
+  unchecked: number
 }
 
-/** import_id -> Anzahl bearbeiteter Datensaetze, fuer eine ganze Institution. */
-export async function editedCounts(sql: Sql, institutionId: number): Promise<Record<string, number>> {
-  const rows = await sql<Array<{ import_id: string; n: string }>>`
-    SELECT r.import_id, COUNT(*) AS n
+export const KEINE_BEARBEITUNG: Bearbeitung = Object.freeze({ edited: 0, unchecked: 0 })
+
+export async function countEdited(sql: Sql, importId: string): Promise<Bearbeitung> {
+  const rows = await sql<Array<{ n: string; offen: string }>>`
+    SELECT COUNT(*) AS n,
+           COUNT(*) FILTER (WHERE COALESCE((data_json->'pruefung'->>'ok')::boolean, false) = false) AS offen
+      FROM records WHERE import_id = ${importId} AND edited_at IS NOT NULL`
+  return { edited: Number(rows[0]?.n ?? 0), unchecked: Number(rows[0]?.offen ?? 0) }
+}
+
+/** import_id -> bearbeitete Datensaetze, fuer eine ganze Institution. */
+export async function editedCounts(sql: Sql, institutionId: number): Promise<Record<string, Bearbeitung>> {
+  const rows = await sql<Array<{ import_id: string; n: string; offen: string }>>`
+    SELECT r.import_id, COUNT(*) AS n,
+           COUNT(*) FILTER (WHERE COALESCE((r.data_json->'pruefung'->>'ok')::boolean, false) = false) AS offen
       FROM records r JOIN imports i ON i.id = r.import_id
      WHERE i.institution_id = ${institutionId} AND r.edited_at IS NOT NULL
      GROUP BY r.import_id`
-  const out: Record<string, number> = {}
-  for (const r of rows) out[r.import_id] = Number(r.n)
+  const out: Record<string, Bearbeitung> = {}
+  for (const r of rows) out[r.import_id] = { edited: Number(r.n), unchecked: Number(r.offen) }
   return out
+}
+
+/**
+ * Die Knoten aller Datensaetze eines Imports, in der Reihenfolge der
+ * Konvertierung (#28).
+ *
+ * Grundlage fuer die Ausgabedatei, sobald ein Datensatz von Hand bearbeitet
+ * ist: Die Datei von der Konvertierung kennt die Aenderungen nicht. Gelesen
+ * wird seitenweise ueber die id, damit auch grosse Importe nicht auf einmal im
+ * Speicher landen. Ein leeres Werk (Manifestationen ohne Werk aus einer
+ * nativen Datei) wird wie bei der Konvertierung nicht geschrieben.
+ */
+export async function* avefiNodesOfImport(sql: Sql, importId: string, seite = 500): AsyncGenerator<AvefiNode> {
+  let nach = 0
+  for (;;) {
+    const rows = await sql<Array<{ id: number; data_json: RecordPayload | null }>>`
+      SELECT id, data_json FROM records
+       WHERE import_id = ${importId} AND id > ${nach}
+       ORDER BY id LIMIT ${seite}`
+    if (rows.length === 0) return
+    for (const row of rows) {
+      const avefi = row.data_json?.avefi
+      if (avefi === undefined) continue
+      if (Object.keys(avefi.work ?? {}).length > 0) yield avefi.work
+      for (const m of avefi.manifestations ?? []) yield m
+      for (const i of avefi.items ?? []) yield i
+    }
+    nach = rows[rows.length - 1]!.id
+  }
 }
