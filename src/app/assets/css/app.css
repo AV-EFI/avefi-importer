@@ -260,7 +260,9 @@ tbody tr:hover{background:var(--surface-2)}
    sein Label als Knopf. Damit der Tastaturfokus nicht verlorengeht, wandert der
    Fokusring auf das Label. */
 .pickwrap{margin-top:14px}
-.pickwrap label{display:inline-block}
+/* inline-flex statt inline-block: Das Label traegt .btn, und daisyUI zentriert
+   dessen Text ueber Flexbox. Als inline-block sass der Text oben im Knopf (#34). */
+.pickwrap label{display:inline-flex}
 .pickwrap input:focus-visible + label{outline:2px solid var(--primary);outline-offset:2px}
 .urlform{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .urlform .ui-input{flex:1;min-width:220px}
@@ -423,7 +425,10 @@ tbody tr:hover{background:var(--surface-2)}
 /* ------- Filterleiste ueber der Importliste ------- */
 .listfilter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .listfilter .ff{display:flex;gap:6px;align-items:center}
-.listfilter .ui-input{height:32px;font-size:13px}
+/* Feste Hoehe, deshalb ohne die 11px Innenabstand oben und unten von .ui-input:
+   Sonst blieben fuer den Text 8px, und Chromium schob den Wert der Auswahl
+   aus dem Feld (#34). */
+.listfilter .ui-input{height:32px;font-size:13px;padding-block:0;line-height:30px}
 /* Ein Knopf, der wie ein Verweis aussieht: Er aendert die Auswahl, laedt aber
    keine andere Seite — ein <a> waere hier eine Luege gegenueber der Tastatur. */
 .linklike{background:none;border:0;padding:0;color:var(--primary);cursor:pointer;
