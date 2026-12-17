@@ -21,6 +21,7 @@ import * as detect from './jobs/detect'
 import * as convert from './jobs/convert'
 import type { JobClass, WorkerJobRow } from '#shared/types/domain'
 import type { Sql } from 'postgres'
+import { fehlerSpalte } from '../lib/auftragsfehler'
 
 const KNOWN_FLAGS = new Set(['--once', '--verbose'])
 
@@ -91,7 +92,8 @@ async function process_(job: WorkerJobRow): Promise<void> {
     await complete(sql, job.id)
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e)
-    await fail(sql, job.id, message)
+    // Mit Code, damit die Importseite den Satz uebersetzt zeigen kann (#10).
+    await fail(sql, job.id, fehlerSpalte(e))
     const importId = job.import_id ?? (typeof payload.import_id === 'string' ? payload.import_id : null)
     if (importId !== null) {
       // Der Import darf nicht in "converting" haengen bleiben; die Oberflaeche

@@ -44,7 +44,7 @@
       "coreMissing": "Es fehlen: {fields}",
       "coreField": {
         "produktionsdatum": "Produktionsdatum",
-        "produktionsland": "Produktionsland",
+        "produktionsland": "Produktionsland oder -ort",
         "regie": "Regie",
         "titel": "Titel"
       }
@@ -59,7 +59,7 @@
       "text": "Dieser Import ist noch nicht konvertiert oder hat keine Werke erzeugt.",
       "toImport": "Zum Import"
     },
-    "note": "Die Plakette nennt, wie viele der vier Kernfelder belegt sind: Titel, Regie, Produktionsdatum und Produktionsland. Grün heißt, alle vier stehen da. Gelb heißt, es fehlen empfohlene Felder. Rot heißt, es fehlt ein Pflichtfeld — so lässt sich der Datensatz nicht nach AVefi übernehmen.",
+    "note": "Die Plakette nennt, wie viele der vier Kernfelder belegt sind: Titel, Regie, Produktionsdatum und Produktionsland oder -ort. Grün heißt, alle vier stehen da. Gelb heißt, es fehlen empfohlene Felder. Rot heißt, es fehlt ein Pflichtfeld — so lässt sich der Datensatz nicht nach AVefi übernehmen.",
     "editor": {
       "crumb": "Bearbeiten",
       "aria": {
@@ -99,7 +99,7 @@
         "running": "Wird geprüft …",
         "ok": "Keine Beanstandung. Der Datensatz entspricht dem AVefi-Schema.",
         "errors": "{count} Beanstandung | {count} Beanstandungen",
-        "unavailable": "Der Prüfdienst war nicht erreichbar ({reason}). Es wurde nichts geprüft — das ist nicht dasselbe wie „in Ordnung“.",
+        "unavailable": "{cause} Es wurde nichts geprüft — das ist nicht dasselbe wie „in Ordnung“.",
         "retry": "Prüfung wiederholen",
         "never": "Noch nicht geprüft.",
         "saveAnyway": "Speichern bleibt möglich: Ein Zwischenstand darf gesichert werden.",

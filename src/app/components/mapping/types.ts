@@ -164,6 +164,7 @@ export interface SchemaCheckResponse {
   valid: number
   issues: ValidationIssue[]
   unavailable: string | null
+  unavailableReason?: { code: string; params: Record<string, string | number> } | null
 }
 
 export interface AuthorityCandidate {

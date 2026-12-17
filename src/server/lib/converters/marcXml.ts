@@ -8,6 +8,7 @@
 import { basename } from 'node:path'
 import type { Converter, ConvertedRecord, InternalContributor, InternalRecord } from './types'
 import { clean, parseFragment, streamElements, trimMarcPunctuation, year as yearOf, minutes as minutesOf } from './xml'
+import { AuftragsFehler } from '../auftragsfehler'
 
 export const MARCXML_KEY = 'marcxml_v1'
 
@@ -96,7 +97,7 @@ export class MarcXmlConverter implements Converter {
       index++
       yield { kind: 'internal', record: this.map(readRecord(chunk.xml), file, index) }
     }
-    if (index === 0) throw new Error('Die Datei enthaelt kein <record>-Element — sie ist vermutlich kein MARC-XML.')
+    if (index === 0) throw new AuftragsFehler('not_marcxml', {}, 'Die Datei enthaelt kein <record>-Element — sie ist vermutlich kein MARC-XML.')
   }
 
   private map(rec: MarcRecord, file: string, index: number): InternalRecord {

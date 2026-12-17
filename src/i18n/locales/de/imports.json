@@ -5,7 +5,17 @@
       "columns": "{format} · {count} Spalte | {format} · {count} Spalten",
       "sheet": "{format} · Blatt „{sheet}“",
       "sheetColumns": "{format} · Blatt „{sheet}“ · {count} Spalte | {format} · Blatt „{sheet}“ · {count} Spalten",
-      "sheets": "{format} · {count} Blatt | {format} · {count} Blätter"
+      "sheets": "{format} · {count} Blatt | {format} · {count} Blätter",
+      "names": {
+        "jsonBroken": "JSON (fehlerhaft)",
+        "xmlBroken": "XML (fehlerhaft)",
+        "jsonUnknown": "JSON (Struktur unbekannt)",
+        "jsonObjects": "Objektliste (JSON)",
+        "avefiNative": "AVefi (nativ)",
+        "xlsx": "Excel-Arbeitsmappe",
+        "xmlWorkbook": "XML-Arbeitsmappe (Excel 2003)",
+        "unknown": "Format unbekannt"
+      }
     },
     "pageTitle": "Importe",
     "heading": "Importe",
@@ -56,7 +66,8 @@
         "text": "Lade oben eine Metadaten-Datei hoch, um zu beginnen."
       },
       "kilobytes": "{size} KB",
-      "uploadDone": "Hochgeladen"
+      "uploadDone": "Hochgeladen",
+      "bytes": "{size} Byte"
     },
     "status": {
       "uploading": "Lädt hoch",
@@ -180,7 +191,8 @@
         "convertedAt": "Konvertiert am",
         "none": "keins",
         "unknown": "nicht aufgezeichnet",
-        "openProfile": "Profil ansehen"
+        "openProfile": "Profil ansehen",
+        "notRecordedNoResult": "Dieser Import hat kein Ergebnis, dessen Herkunft aufgezeichnet sein könnte. Die Angaben entstehen bei der nächsten erfolgreichen Konvertierung."
       }
     },
     "stage": {
@@ -253,7 +265,7 @@
         "errors": "Fehler ({count})",
         "warnings": "Warnungen ({count})",
         "infos": "Hinweise ({count})",
-        "shown": "{shown} von {total} Meldungen angezeigt.",
+        "shown": "{shown} von {total} Meldung angezeigt. | {shown} von {total} Meldungen angezeigt.",
         "more": "Weitere {count} Meldungen anzeigen",
         "capped": "Die Verarbeitung hat die Aufzeichnung nach dieser Menge beendet — die Datei kann weitere gleichartige Stellen enthalten."
       },
@@ -263,7 +275,9 @@
         "version": "Version {version}",
         "grouping": "Werkbildung",
         "rows": "Zeilen und Werke",
-        "rowsValue": "{rows} Zeilen → {works} Werke"
+        "rowsValue": "{rows} Zeilen → {works} Werke",
+        "groupingNone": "keine Zusammenfassung — jede Zeile ein eigenes Werk",
+        "groupingColumn": "Spalte „{column}“"
       },
       "meta": {
         "heading": "Angaben zum Lauf",
@@ -279,7 +293,7 @@
       },
       "coverage": {
         "heading": "Belegung der Kernfelder",
-        "lead": "Titel, Regie, Produktionsdatum und Produktionsland sind die Angaben, über die sich ein Werk über Häuser hinweg wiedererkennen lässt. Datensätze mit allen vieren eignen sich für einen Abgleich.",
+        "lead": "Titel, Regie, Produktionsdatum und Produktionsland oder -ort sind die Angaben, über die sich ein Werk über Häuser hinweg wiedererkennen lässt. Datensätze mit allen vieren eignen sich für einen Abgleich.",
         "value": "{filled} von {total} · {percent} %",
         "bar": "{field} in {percent} Prozent der Datensätze belegt"
       }
@@ -310,7 +324,8 @@
       "wholeRecord": "den Datensatz",
       "detail": "Wortlaut des Prüfwerkzeugs",
       "detailHint": "Unübersetzt, so wie avefi-validate bzw. der Parser es gemeldet hat.",
-      "tab": "Tabulator"
+      "tab": "Tabulator",
+      "line": "Zeile {line}"
     },
     "sheets": {
       "crumb": "Tabellenblätter",
@@ -398,7 +413,7 @@
       "authority_disabled": "Die Konverter „Normdaten nachschlagen“ fragen nur, wenn der Betreiber AUTHORITY_ENABLED in der Weboberfläche und im Worker einschaltet. Bis dahin lassen sich Treffer im Zuordnungseditor von Hand suchen und bestätigen; bestätigte Zuordnungen greifen auch ohne den Schalter.",
       "schema": "Der Wert passt nicht zu dem, was das AVefi-Schema an dieser Stelle erlaubt. Oft hilft ein Konverter in der Zuordnung: „date“ für Datumsangaben, „duration“ für Laufzeiten, „number“ für Zahlen.",
       "missing_identifier": "Der Satz hat keine Kennung. Ohne has_identifier lässt sich später kein PID vergeben. In der Zuordnung muss eine Spalte auf eine Kennung zeigen, oder ein Festwert muss sie liefern.",
-      "validation_unavailable": "Der Prüfdienst war nicht erreichbar. Die Datei wurde erzeugt, aber nicht geprüft — über die Schemakonformität sagt dieser Bericht also nichts. „Neu konvertieren“ startet die Prüfung erneut.",
+      "validation_unavailable": "Die Prüfung lief nicht. Die Datei wurde erzeugt, aber nicht geprüft — über die Schemakonformität sagt dieser Bericht also nichts. „Neu konvertieren“ startet die Prüfung erneut.",
       "schema_violation": "Der Wert passt nicht zu dem, was das AVefi-Schema an dieser Stelle erlaubt. Oft hilft ein Konverter in der Zuordnung: „date“ für Datumsangaben, „duration“ für Laufzeiten, „number“ für Zahlen.",
       "date_invalid": "Datumsangaben müssen JJJJ, JJJJ-MM oder JJJJ-MM-TT entsprechen; ein Zeitraum wird mit „/“ getrennt. In der Zuordnung normalisiert der Konverter „date“ gängige Schreibweisen.",
       "date_period_order": "Bei einem Zeitraum muss der Beginn vor dem Ende stehen. Reihenfolge in der Quelle prüfen oder den Konverter „date“ verwenden.",
@@ -571,7 +586,17 @@
       "schema_violation__maxLength__record": "„{value}“ ist länger als {limit} Zeichen.",
       "title_primary_type": "Der Typ des Haupttitels ist {found}; an dieser Ebene sind {allowed} zulässig.",
       "value_normalised": "Der Wert „{before}“ wurde nach der Regel {rule} zu „{after}“ normalisiert.",
-      "field_too_long__record": "Der Datensatz ist mit {length} Zeichen länger als die zulässigen {limit} Zeichen."
+      "field_too_long__record": "Der Datensatz ist mit {length} Zeichen länger als die zulässigen {limit} Zeichen.",
+      "validation_unavailable__report": "Die Prüfung gegen das AVefi-Schema war nicht möglich. Die Datei wurde erzeugt, aber nicht geprüft. Die Ursache steht unter „Wortlaut des Prüfwerkzeugs“.",
+      "read_failed__json_invalid": "Die Datei ist kein gültiges JSON.",
+      "read_failed__no_avefi_records": "Die Datei enthält keine AVefi-Datensätze.",
+      "read_failed__not_marcxml": "Die Datei enthält kein Element „record“, sie ist vermutlich kein MARC-XML.",
+      "read_failed__not_ead": "Die Datei enthält kein Element „did“, sie ist vermutlich kein EAD.",
+      "read_failed__ead_no_components": "Die Datei enthält nur die Bestandsbeschreibung, aber keine Komponenten („c“ bzw. „c01“ …).",
+      "read_failed__sheet_missing": "Das Tabellenblatt „{sheet}“ ist in der Datei nicht enthalten.",
+      "read_failed__workbook_xls": "Die Datei „{file}“ liegt im alten Excel-Format (.xls) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in Excel oder LibreOffice unter „Speichern unter“ das Format „Excel-Arbeitsmappe (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "read_failed__workbook_ods": "Die Datei „{file}“ liegt im OpenDocument-Format (.ods) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in LibreOffice unter „Speichern unter“ das Format „Excel 2007-365 (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "read_failed__workbook_unsupported": "Das Format {format} wird als Arbeitsmappe nicht gelesen. Bitte .xlsx oder .csv hochladen."
     },
     "issueField": {
       "has_primary_title": "Haupttitel",
@@ -619,6 +644,28 @@
       "parse_no_header": "Die erste Zeile muss die Spaltennamen enthalten.",
       "parse_header_only": "Mindestens eine Datenzeile ergänzen.",
       "parse_ragged_total": "Die Datei mit gleichbleibender Feldzahl neu exportieren."
+    },
+    "workerError": {
+      "original_missing": "Die hochgeladene Originaldatei ist nicht mehr vorhanden. Bitte die Datei neu hochladen.",
+      "url_missing": "Es wurde keine Adresse angegeben.",
+      "url_invalid": "Die Adresse „{url}“ ist keine gültige URL.",
+      "url_protocol": "Nur Adressen mit http oder https sind zulässig, angegeben war „{protocol}“.",
+      "download_http": "Die Datei war unter der Adresse nicht abrufbar (HTTP {status}).",
+      "download_no_body": "Die Gegenstelle hat keinen Inhalt geliefert.",
+      "download_empty": "Die Gegenstelle hat eine leere Datei geliefert.",
+      "download_too_large": "Die Datei ist größer als die zulässigen {max} MB.",
+      "no_sheet": "Es wurde kein Tabellenblatt gewählt.",
+      "profile_missing": "Das Zuordnungsprofil #{id} ist nicht mehr vorhanden.",
+      "converter_missing": "Für „{key}“ gibt es keinen Konverter.",
+      "json_invalid": "Die Datei ist kein gültiges JSON.",
+      "no_avefi_records": "Die Datei enthält keine AVefi-Datensätze.",
+      "not_marcxml": "Die Datei enthält kein Element „record“, sie ist vermutlich kein MARC-XML.",
+      "not_ead": "Die Datei enthält kein Element „did“, sie ist vermutlich kein EAD.",
+      "ead_no_components": "Die Datei enthält nur die Bestandsbeschreibung, aber keine Komponenten („c“ bzw. „c01“ …).",
+      "sheet_missing": "Das Tabellenblatt „{sheet}“ ist in der Datei nicht enthalten.",
+      "workbook_xls": "Die Datei „{file}“ liegt im alten Excel-Format (.xls) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in Excel oder LibreOffice unter „Speichern unter“ das Format „Excel-Arbeitsmappe (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "workbook_ods": "Die Datei „{file}“ liegt im OpenDocument-Format (.ods) vor. Der Importer liest Arbeitsmappen im Format .xlsx. Bitte in LibreOffice unter „Speichern unter“ das Format „Excel 2007-365 (.xlsx)“ wählen und erneut hochladen. Alternativ lässt sich das gewünschte Tabellenblatt als CSV speichern.",
+      "workbook_unsupported": "Das Format {format} wird als Arbeitsmappe nicht gelesen. Bitte .xlsx oder .csv hochladen."
     }
   }
 }

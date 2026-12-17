@@ -9,6 +9,7 @@ import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import type { AvefiNode, CanonicalRecord, Converter, ConvertedRecord } from './types'
 import { ohneWerk } from './types'
+import { AuftragsFehler } from '../auftragsfehler'
 
 export const AVEFI_JSON_KEY = 'avefi_json_v1'
 
@@ -92,10 +93,11 @@ export class AvefiJsonConverter implements Converter {
     try {
       data = JSON.parse(await readFile(path, 'utf8'))
     } catch (e) {
-      throw new Error(`Die Datei ist kein gueltiges JSON: ${e instanceof Error ? e.message : String(e)}`)
+      throw new AuftragsFehler('json_invalid', { detail: e instanceof Error ? e.message : String(e) },
+        `Die Datei ist kein gueltiges JSON: ${e instanceof Error ? e.message : String(e)}`)
     }
     const nodes = avefiNodesOf(data)
-    if (nodes.length === 0) throw new Error('Die Datei enthaelt keine AVefi-Datensaetze.')
+    if (nodes.length === 0) throw new AuftragsFehler('no_avefi_records', {}, 'Die Datei enthaelt keine AVefi-Datensaetze.')
 
     const file = basename(path)
     let index = 0

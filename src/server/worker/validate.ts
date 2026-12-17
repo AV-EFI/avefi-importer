@@ -113,6 +113,33 @@ export interface ReportOutcome {
   schema: ReportSchema | null
   tool: ReportTool | null
   unavailable: string | null
+  /**
+   * Dieselbe Ursache als Code mit Bausteinen, damit die Oberflaeche den Satz in
+   * ihrer Sprache bildet (#10, Oberflaechenpruefung 01.12.2026). `unavailable`
+   * bleibt der technische Wortlaut fuer Log und „Wortlaut des Pruefwerkzeugs“.
+   */
+  unavailableReason: Unerreichbar | null
+}
+
+/**
+ * Warum die Pruefung nicht stattfand.
+ *
+ * `http`: Der Dienst antwortete, aber mit einem Fehlerstatus. Das ist etwas
+ * anderes als „nicht erreichbar“ und wird deshalb auch anders gesagt.
+ */
+export type UnerreichbarCode = 'http' | 'timeout' | 'network' | 'contract' | 'nofile' | 'other'
+
+export interface Unerreichbar {
+  code: UnerreichbarCode
+  params: Record<string, string | number>
+}
+
+/** Fehlerantwort des Dienstes, damit sie nicht als Netzfehler durchgeht. */
+export class PruefdienstHttpFehler extends Error {
+  constructor(readonly status: number) {
+    super(`The validation service answered with HTTP ${status}`)
+    this.name = 'PruefdienstHttpFehler'
+  }
 }
 
 /** Adresse des Pruefdienstes. Gehoert ins Log des Betreibers, nicht in den Pruefbericht. */
@@ -129,14 +156,14 @@ export function baseUrl(): string {
  * entscheidet aber, wo der Betreiber suchen muss.
  */
 const NETZFEHLER: Readonly<Record<string, string>> = {
-  ENOTFOUND: 'Name des Dienstes nicht auflösbar',
-  EAI_AGAIN: 'Namensauflösung vorübergehend gescheitert',
-  ECONNREFUSED: 'Verbindung abgelehnt',
-  ECONNRESET: 'Verbindung abgebrochen',
-  ETIMEDOUT: 'Verbindungsaufbau dauerte zu lange',
-  UND_ERR_CONNECT_TIMEOUT: 'Verbindungsaufbau dauerte zu lange',
-  EHOSTUNREACH: 'Rechner nicht erreichbar',
-  ENETUNREACH: 'Netz nicht erreichbar'
+  ENOTFOUND: 'host name of the service could not be resolved',
+  EAI_AGAIN: 'name resolution failed temporarily',
+  ECONNREFUSED: 'connection refused',
+  ECONNRESET: 'connection reset',
+  ETIMEDOUT: 'connecting took too long',
+  UND_ERR_CONNECT_TIMEOUT: 'connecting took too long',
+  EHOSTUNREACH: 'host unreachable',
+  ENETUNREACH: 'network unreachable'
 }
 
 interface MitUrsache { name?: string; message?: string; cause?: { code?: unknown; message?: unknown } }
@@ -148,20 +175,46 @@ interface MitUrsache { name?: string; message?: string; cause?: { code?: unknown
  * in der Logzeile von {@link meldeUnerreichbar}. Die Fehlerart genuegt der
  * Nutzerin, um den Fehler zu melden.
  */
-export function netzGrund(e: unknown, timeoutMs: number): string {
+export function netzUrsache(e: unknown, timeoutMs: number): Unerreichbar {
+  if (e instanceof PruefdienstHttpFehler) return { code: 'http', params: { status: e.status } }
   const fehler = (typeof e === 'object' && e !== null ? e : {}) as MitUrsache
   if (fehler.name === 'AbortError' || fehler.name === 'TimeoutError') {
-    return `Zeitüberschreitung: keine Antwort nach ${Math.round(timeoutMs / 1000)} s`
+    return { code: 'timeout', params: { seconds: Math.round(timeoutMs / 1000) } }
   }
   const code = typeof fehler.cause?.code === 'string' ? fehler.cause.code : null
-  if (code !== null) {
-    const text = NETZFEHLER[code]
-    return text === undefined
-      ? `Verbindung zum Prüfdienst fehlgeschlagen (${code})`
-      : `Verbindung zum Prüfdienst fehlgeschlagen: ${text} (${code})`
+  if (code !== null) return { code: 'network', params: { code } }
+  return { code: 'other', params: { detail: e instanceof Error ? e.message : String(e) } }
+}
+
+/**
+ * Technischer Wortlaut einer Ursache, englisch wie die uebrigen Pruefwerkzeuge.
+ * Er steht im Log und unter „Wortlaut des Pruefwerkzeugs“; den Satz fuer die
+ * Nutzerin bildet die Oberflaeche aus Code und Bausteinen.
+ */
+export function ursacheText(u: Unerreichbar): string {
+  switch (u.code) {
+    case 'http':
+      return `The validation service answered with HTTP ${u.params['status']}`
+    case 'timeout':
+      return `Timeout: no answer after ${u.params['seconds']} s`
+    case 'network': {
+      const code = String(u.params['code'])
+      const text = NETZFEHLER[code]
+      return text === undefined
+        ? `Connecting to the validation service failed (${code})`
+        : `Connecting to the validation service failed: ${text} (${code})`
+    }
+    case 'contract':
+      return `The validation service speaks report contract ${u.params['got']}, expected ${u.params['expected']}`
+    case 'nofile':
+      return 'The validation service returned no file report'
+    default:
+      return String(u.params['detail'] ?? '')
   }
-  if (e instanceof Error) return e.message
-  return String(e)
+}
+
+export function netzGrund(e: unknown, timeoutMs: number): string {
+  return ursacheText(netzUrsache(e, timeoutMs))
 }
 
 /** Logzeile fuer den Betreiber, mit Adresse und der rohen Meldung von Node. */
@@ -179,7 +232,7 @@ export async function pruefdienstStatus(
   const timer = setTimeout(() => controller.abort(), timeoutMs)
   try {
     const res = await fetch(`${baseUrl()}/health`, { signal: controller.signal })
-    if (!res.ok) return { erreichbar: false, grund: `Der Prüfdienst antwortete mit HTTP ${res.status}.`, roh: null }
+    if (!res.ok) return { erreichbar: false, grund: ursacheText({ code: 'http', params: { status: res.status } }), roh: null }
     const body = (await res.json().catch(() => ({}))) as { schema?: { version?: string | null } }
     return { erreichbar: true, version: body.schema?.version ?? null }
   } catch (e) {
@@ -412,22 +465,25 @@ function emptyOutcome(): ReportOutcome {
     reportContract: null,
     schema: null,
     tool: null,
-    unavailable: null
+    unavailable: null,
+    unavailableReason: null
   }
 }
 
-function unavailableOutcome(grund: string): ReportOutcome {
+function unavailableOutcome(ursache: Unerreichbar): ReportOutcome {
+  const grund = ursacheText(ursache)
   return {
     ...emptyOutcome(),
     ok: false,
     unavailable: grund,
+    unavailableReason: ursache,
     issues: [{
       severity: 'warning',
       source: 'schema',
       code: 'validation_unavailable',
-      params: { kind: 'report' },
+      params: { kind: 'report', reason: ursache.code, ...ursache.params },
       detail: grund,
-      message: `Die Pruefung gegen das AVefi-Schema war nicht moeglich: ${grund}. Es wurde nichts ausgewertet.`
+      message: `Die Pruefung gegen das AVefi-Schema war nicht moeglich. Es wurde nichts ausgewertet. Ursache: ${grund}.`
     }]
   }
 }
@@ -436,14 +492,14 @@ function unavailableOutcome(grund: string): ReportOutcome {
 function interpret(envelope: ReportEnvelope, document: string, options: ReportOptions): ReportOutcome {
   const version = envelope?.report?.version
   if (version !== EXPECTED_REPORT_CONTRACT) {
-    return unavailableOutcome(
-      `Der Pr\u00fcfdienst spricht Berichtsvertrag ${String(version ?? 'unbekannt')}, `
-      + `erwartet wird ${EXPECTED_REPORT_CONTRACT}. Es wurde nichts ausgewertet.`
-    )
+    return unavailableOutcome({
+      code: 'contract',
+      params: { got: String(version ?? 'unknown'), expected: EXPECTED_REPORT_CONTRACT }
+    })
   }
   const file = envelope.files?.[0] as ContractFile | undefined
   if (file === undefined) {
-    return unavailableOutcome('Der Prüfdienst lieferte keinen Dateibericht.')
+    return unavailableOutcome({ code: 'nofile', params: {} })
   }
 
   const index = labelIndex(document)
@@ -469,7 +525,8 @@ function interpret(envelope: ReportEnvelope, document: string, options: ReportOp
     reportContract: version,
     schema: envelope.schema ?? null,
     tool: envelope.tool ?? null,
-    unavailable: null
+    unavailable: null,
+    unavailableReason: null
   }
 }
 
@@ -483,7 +540,7 @@ async function postReport(document: string, timeoutMs: number): Promise<ReportEn
       body: document,
       signal: controller.signal
     })
-    if (!res.ok) throw new Error(`Der Prüfdienst antwortete mit HTTP ${res.status}.`)
+    if (!res.ok) throw new PruefdienstHttpFehler(res.status)
     return (await res.json()) as ReportEnvelope
   } finally {
     clearTimeout(timer)
@@ -505,9 +562,9 @@ export async function reportDocument(
   try {
     return interpret(await postReport(document, timeoutMs), document, options)
   } catch (e) {
-    const grund = netzGrund(e, timeoutMs)
-    meldeUnerreichbar('/report', grund, e)
-    return unavailableOutcome(grund)
+    const ursache = netzUrsache(e, timeoutMs)
+    meldeUnerreichbar('/report', ursacheText(ursache), e)
+    return unavailableOutcome(ursache)
   }
 }
 
@@ -521,8 +578,7 @@ export async function reportFile(
   try {
     document = await readFile(path, 'utf8')
   } catch (e) {
-    const grund = e instanceof Error ? e.message : String(e)
-    return unavailableOutcome(grund)
+    return unavailableOutcome({ code: 'other', params: { detail: e instanceof Error ? e.message : String(e) } })
   }
   return reportDocument(document, timeoutMs, options)
 }

@@ -54,6 +54,15 @@ export class ProfileRun {
   }
 
   /**
+   * Die Merkmale der Werkbildung als Schluessel (`column:…`, `target:…`), damit
+   * die Oberflaeche sie in ihrer Sprache nennt (#10). `groupingLabel` bleibt als
+   * deutscher Rueckfall fuer aeltere Berichte.
+   */
+  get groupingKeys(): string[] {
+    return (this.mapping.grouping?.work?.by ?? []).map((k) => String(k))
+  }
+
+  /**
    * Dienste nachtraeglich einhaengen.
    *
    * Normdaten stehen erst fest, wenn der Bedarf der ganzen Datei gesammelt und

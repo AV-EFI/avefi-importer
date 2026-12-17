@@ -47,6 +47,10 @@ export function formatNumber(value: number, locale: string): string {
  */
 export function fileSize(bytes: number, locale: string): { key: string; params: Record<string, string> } | null {
   if (!bytes || bytes <= 0) return null
+  // Unter einem Kilobyte in Byte: Gerundet stand dort „0 KB“ (#10).
+  if (bytes < 1024) {
+    return { key: 'imports.table.bytes', params: { size: new Intl.NumberFormat(locale).format(bytes) } }
+  }
   if (bytes < 1048576) {
     return {
       key: 'imports.table.kilobytes',
@@ -54,6 +58,56 @@ export function fileSize(bytes: number, locale: string): { key: string; params: 
     }
   }
   return { key: 'imports.table.megabytes', params: { size: formatMegabytes(bytes, locale) } }
+}
+
+/**
+ * Formatnamen, die der Server auf Deutsch vergibt (formatGuess.ts).
+ *
+ * Sie stehen so in der Datenbank, auch in aelteren Importen; uebersetzt wird
+ * deshalb hier beim Anzeigen (#10: „JSON (fehlerhaft)“ in der englischen
+ * Importuebersicht). Namen wie „MARC-XML“ oder „LIDO“ sind in beiden Sprachen
+ * gleich und fehlen hier.
+ */
+const FORMATNAMEN: Readonly<Record<string, string>> = {
+  'JSON (fehlerhaft)': 'jsonBroken',
+  'XML (fehlerhaft)': 'xmlBroken',
+  'JSON (Struktur unbekannt)': 'jsonUnknown',
+  'Objektliste (JSON)': 'jsonObjects',
+  'AVefi (nativ)': 'avefiNative',
+  'Excel-Arbeitsmappe': 'xlsx',
+  'XML-Arbeitsmappe (Excel 2003)': 'xmlWorkbook',
+  'Format unbekannt': 'unknown'
+}
+
+/** i18n-Schluessel eines Formatnamens, oder null, wenn er sprachneutral ist. */
+export function formatNameKey(format: string): string | null {
+  const key = FORMATNAMEN[format]
+  return key === undefined ? null : `imports.format.names.${key}`
+}
+
+type Uebersetze = (key: string, named?: Record<string, unknown>, plural?: number) => string
+
+/**
+ * Formathinweis fertig fuer die Anzeige: aus den Bestandteilen, sonst aus dem
+ * gespeicherten Text, sonst aus dem Basisformat.
+ */
+export function formatText(
+  t: Uebersetze,
+  detail: FormatDetail | null | undefined,
+  detected: string | null | undefined,
+  baseFormat: string | null | undefined
+): string {
+  const parts = formatDetailLabel(detail)
+  if (parts !== null) {
+    const nameKey = formatNameKey(String(parts.params['format']))
+    const params = nameKey === null ? parts.params : { ...parts.params, format: t(nameKey) }
+    return t(parts.key, params, parts.count)
+  }
+  if (detected) {
+    const nameKey = formatNameKey(detected)
+    return nameKey === null ? detected : t(nameKey)
+  }
+  return baseFormat ? baseFormat.toUpperCase() : ''
 }
 
 /**

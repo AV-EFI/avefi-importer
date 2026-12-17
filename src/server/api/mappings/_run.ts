@@ -23,6 +23,7 @@ import {
 } from '../../lib/authority/index'
 import { db } from '../../db'
 import { reportDocument } from '../../worker/validate'
+import type { Unerreichbar } from '../../worker/validate'
 import { avefiSchemaVersion, fail, schemaModel, type TableSource } from './_lib'
 
 /* ------------------------------------------------------------- Vorschau */
@@ -126,6 +127,7 @@ export async function schemaCheck(source: TableSource, raw: unknown): Promise<{
   valid: number
   issues: ValidationIssue[]
   unavailable: string | null
+  unavailableReason: Unerreichbar | null
 }> {
   const schema = await schemaModel()
   const version = await avefiSchemaVersion()
@@ -136,21 +138,22 @@ export async function schemaCheck(source: TableSource, raw: unknown): Promise<{
 
   const preview = buildPreview(input, mapping, { schema, ...services })
   const canonical: AvefiRecord | null = preview.canonical
-  if (canonical === null) return { checked: 0, valid: 0, issues: [], unavailable: null }
+  if (canonical === null) return { checked: 0, valid: 0, issues: [], unavailable: null, unavailableReason: null }
 
   const nodes: Record<string, unknown>[] = [
     ...(Object.keys(canonical.work).length > 0 ? [canonical.work as Record<string, unknown>] : []),
     ...(canonical.manifestations as Record<string, unknown>[]),
     ...(canonical.items as Record<string, unknown>[])
   ]
-  if (nodes.length === 0) return { checked: 0, valid: 0, issues: [], unavailable: null }
+  if (nodes.length === 0) return { checked: 0, valid: 0, issues: [], unavailable: null, unavailableReason: null }
 
   const result = await reportDocument(JSON.stringify(nodes), 20_000)
   return {
     checked: result.checked,
     valid: result.valid,
     issues: result.issues.slice(0, 40),
-    unavailable: result.unavailable
+    unavailable: result.unavailable,
+    unavailableReason: result.unavailableReason
   }
 }
 

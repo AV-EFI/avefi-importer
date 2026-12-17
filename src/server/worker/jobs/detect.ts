@@ -48,6 +48,7 @@ import { converterLabel } from '../../lib/converters/factory'
 import { profileKey } from '../../lib/converters/profileTable'
 import { enqueue } from '../queue'
 import type { ImportRow } from '#shared/types/domain'
+import { AuftragsFehler } from '../../lib/auftragsfehler'
 
 const EMPTY_SUMMARY = { records: 0, avefiRecords: 0, valid: 0, invalid: 0, rowErrors: 0 } as const
 
@@ -102,7 +103,7 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
   if (record === null) throw new Error('Import nicht gefunden.')
 
   const path = await tableFile(record.id)
-  if (path === null) throw new Error('Die Originaldatei fehlt.')
+  if (path === null) throw new AuftragsFehler('original_missing', {}, 'Die Originaldatei fehlt.')
 
   const base = record.base_format
 
@@ -282,7 +283,7 @@ export async function useSheet(sql: Sql, record: ImportRow, path: string, sheetN
  * Liefert die Ids aller beteiligten Importe.
  */
 export async function chooseSheets(sql: Sql, record: ImportRow, sheetNames: readonly string[]): Promise<string[]> {
-  if (sheetNames.length === 0) throw new Error('Es wurde kein Tabellenblatt gewaehlt.')
+  if (sheetNames.length === 0) throw new AuftragsFehler('no_sheet', {}, 'Es wurde kein Tabellenblatt gewaehlt.')
 
   const ids: string[] = [record.id]
   const [first, ...rest] = sheetNames

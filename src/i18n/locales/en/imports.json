@@ -5,7 +5,17 @@
       "columns": "{format} · {count} column | {format} · {count} columns",
       "sheet": "{format} · sheet “{sheet}”",
       "sheetColumns": "{format} · sheet “{sheet}” · {count} column | {format} · sheet “{sheet}” · {count} columns",
-      "sheets": "{format} · {count} sheet | {format} · {count} sheets"
+      "sheets": "{format} · {count} sheet | {format} · {count} sheets",
+      "names": {
+        "jsonBroken": "JSON (malformed)",
+        "xmlBroken": "XML (malformed)",
+        "jsonUnknown": "JSON (unknown structure)",
+        "jsonObjects": "Object list (JSON)",
+        "avefiNative": "AVefi (native)",
+        "xlsx": "Excel workbook",
+        "xmlWorkbook": "XML workbook (Excel 2003)",
+        "unknown": "Unknown format"
+      }
     },
     "pageTitle": "Imports",
     "heading": "Imports",
@@ -56,7 +66,8 @@
         "text": "Upload a metadata file above to get started."
       },
       "kilobytes": "{size} KB",
-      "uploadDone": "Uploaded"
+      "uploadDone": "Uploaded",
+      "bytes": "{size} bytes"
     },
     "status": {
       "uploading": "Uploading",
@@ -180,7 +191,8 @@
         "convertedAt": "Converted on",
         "none": "none",
         "unknown": "not recorded",
-        "openProfile": "View profile"
+        "openProfile": "View profile",
+        "notRecordedNoResult": "This import has no result whose origin could have been recorded. The details are filled in by the next successful conversion."
       }
     },
     "stage": {
@@ -253,7 +265,7 @@
         "errors": "Errors ({count})",
         "warnings": "Warnings ({count})",
         "infos": "Notes ({count})",
-        "shown": "Showing {shown} of {total} messages.",
+        "shown": "Showing {shown} of {total} message. | Showing {shown} of {total} messages.",
         "more": "Show {count} more messages",
         "capped": "Processing stopped recording after this many — the file may hold further spots of the same kind."
       },
@@ -263,7 +275,9 @@
         "version": "Version {version}",
         "grouping": "Work grouping",
         "rows": "Rows and works",
-        "rowsValue": "{rows} rows → {works} works"
+        "rowsValue": "{rows} rows → {works} works",
+        "groupingNone": "no grouping — every row is a work of its own",
+        "groupingColumn": "column “{column}”"
       },
       "meta": {
         "heading": "About this run",
@@ -279,7 +293,7 @@
       },
       "coverage": {
         "heading": "Coverage of the core fields",
-        "lead": "Title, director, production date and production country are what makes a work recognisable across institutions. Records carrying all four are fit for matching.",
+        "lead": "Title, director, production date and production country or place are what makes a work recognisable across institutions. Records carrying all four are fit for matching.",
         "value": "{filled} of {total} · {percent} %",
         "bar": "{field} filled in {percent} percent of the records"
       }
@@ -310,7 +324,8 @@
       "wholeRecord": "the record",
       "detail": "Wording of the checking tool",
       "detailHint": "Untranslated, as reported by avefi-validate or the parser.",
-      "tab": "tab"
+      "tab": "tab",
+      "line": "Line {line}"
     },
     "sheets": {
       "crumb": "Sheets",
@@ -398,7 +413,7 @@
       "authority_disabled": "The “Look up authority data” converters only query when the operator switches on AUTHORITY_ENABLED in both the web interface and the worker. Until then, matches can be searched for and confirmed by hand in the mapping editor; confirmed matches apply even without the switch.",
       "schema": "The value does not match what the AVefi schema allows here. A converter in the mapping often helps: “date” for dates, “duration” for running times, “number” for numbers.",
       "missing_identifier": "The record has no identifier. Without has_identifier no PID can be assigned later. In the mapping a column has to point at an identifier, or a fixed value has to supply one.",
-      "validation_unavailable": "The validation service could not be reached. The file was produced but not checked — this report says nothing about schema conformance. “Reconvert” starts the check again.",
+      "validation_unavailable": "The check did not run. The file was produced but not checked — this report says nothing about schema conformance. “Reconvert” starts the check again.",
       "schema_violation": "The value does not match what the AVefi schema allows here. A converter in the mapping often helps: “date” for dates, “duration” for running times, “number” for numbers.",
       "date_invalid": "Dates must be YYYY, YYYY-MM or YYYY-MM-DD; a period is separated by “/”. In the mapping the “date” converter normalises common spellings.",
       "date_period_order": "In a period the start must come before the end. Check the order in the source or use the “date” converter.",
@@ -571,7 +586,17 @@
       "schema_violation__maxLength__record": "“{value}” is longer than {limit} characters.",
       "title_primary_type": "The type of the main title is {found}; at this level {allowed} are allowed.",
       "value_normalised": "The value “{before}” was normalised to “{after}” by the rule {rule}.",
-      "field_too_long__record": "The record is {length} characters long, more than the allowed {limit}."
+      "field_too_long__record": "The record is {length} characters long, more than the allowed {limit}.",
+      "validation_unavailable__report": "The check against the AVefi schema was not possible. The file was produced but not checked. The cause is listed under “Wording of the checking tool”.",
+      "read_failed__json_invalid": "The file is not valid JSON.",
+      "read_failed__no_avefi_records": "The file contains no AVefi records.",
+      "read_failed__not_marcxml": "The file contains no “record” element; it is probably not MARC-XML.",
+      "read_failed__not_ead": "The file contains no “did” element; it is probably not EAD.",
+      "read_failed__ead_no_components": "The file contains only the collection description but no components (“c” or “c01” …).",
+      "read_failed__sheet_missing": "The sheet “{sheet}” is not contained in the file.",
+      "read_failed__workbook_xls": "The file “{file}” is in the old Excel format (.xls). The importer reads workbooks in .xlsx format. In Excel or LibreOffice, choose “Save as” with the format “Excel Workbook (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "read_failed__workbook_ods": "The file “{file}” is in OpenDocument format (.ods). The importer reads workbooks in .xlsx format. In LibreOffice, choose “Save as” with the format “Excel 2007-365 (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "read_failed__workbook_unsupported": "The format {format} is not read as a workbook. Please upload .xlsx or .csv."
     },
     "issueField": {
       "has_primary_title": "Main title",
@@ -619,6 +644,28 @@
       "parse_no_header": "The first row must contain the column names.",
       "parse_header_only": "Add at least one data row.",
       "parse_ragged_total": "Export the file again with a constant number of fields."
+    },
+    "workerError": {
+      "original_missing": "The uploaded original file no longer exists. Please upload the file again.",
+      "url_missing": "No address was given.",
+      "url_invalid": "The address “{url}” is not a valid URL.",
+      "url_protocol": "Only http and https addresses are allowed; the address used “{protocol}”.",
+      "download_http": "The file could not be retrieved from the address (HTTP {status}).",
+      "download_no_body": "The remote server returned no content.",
+      "download_empty": "The remote server returned an empty file.",
+      "download_too_large": "The file is larger than the permitted {max} MB.",
+      "no_sheet": "No sheet was selected.",
+      "profile_missing": "The mapping profile #{id} no longer exists.",
+      "converter_missing": "There is no converter for “{key}”.",
+      "json_invalid": "The file is not valid JSON.",
+      "no_avefi_records": "The file contains no AVefi records.",
+      "not_marcxml": "The file contains no “record” element; it is probably not MARC-XML.",
+      "not_ead": "The file contains no “did” element; it is probably not EAD.",
+      "ead_no_components": "The file contains only the collection description but no components (“c” or “c01” …).",
+      "sheet_missing": "The sheet “{sheet}” is not contained in the file.",
+      "workbook_xls": "The file “{file}” is in the old Excel format (.xls). The importer reads workbooks in .xlsx format. In Excel or LibreOffice, choose “Save as” with the format “Excel Workbook (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "workbook_ods": "The file “{file}” is in OpenDocument format (.ods). The importer reads workbooks in .xlsx format. In LibreOffice, choose “Save as” with the format “Excel 2007-365 (.xlsx)” and upload again. Alternatively, save the sheet you need as CSV.",
+      "workbook_unsupported": "The format {format} is not read as a workbook. Please upload .xlsx or .csv."
     }
   }
 }

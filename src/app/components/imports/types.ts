@@ -133,6 +133,9 @@ export interface FailedJob {
   error: string | null
   attempts: number
   finished_at: string | null
+  /** Seit #10: Code und Bausteine, aus denen die Oberflaeche den Satz bildet. */
+  errorCode?: string | null
+  errorParams?: Record<string, string | number>
 }
 
 /**

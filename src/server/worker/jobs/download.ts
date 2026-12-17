@@ -19,6 +19,7 @@ import { importDir, prepareOrg, sanitizeFilename } from '../../lib/storage'
 import { findImport, setFile, setStatus, setStoragePath } from '../../lib/imports'
 import { enqueue } from '../queue'
 import { guessBaseFormat } from './detect'
+import { AuftragsFehler } from '../../lib/auftragsfehler'
 
 /** Groesster zulaessiger Download. Wird er ueberschritten, bricht der Auftrag ab. */
 const MAX_BYTES = 512 * 1024 * 1024
@@ -29,16 +30,17 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
   if (record === null) throw new Error('Import nicht gefunden.')
 
   const url = String(payload.url ?? '')
-  if (url === '') throw new Error('Es wurde keine Adresse angegeben.')
+  if (url === '') throw new AuftragsFehler('url_missing', {}, 'Es wurde keine Adresse angegeben.')
 
   let parsed: URL
   try {
     parsed = new URL(url)
   } catch {
-    throw new Error(`Die Adresse „${url}“ ist keine gueltige URL.`)
+    throw new AuftragsFehler('url_invalid', { url }, `Die Adresse „${url}“ ist keine gueltige URL.`)
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    throw new Error(`Nur http und https sind zulaessig, angegeben war „${parsed.protocol}“.`)
+    throw new AuftragsFehler('url_protocol', { protocol: parsed.protocol },
+      `Nur http und https sind zulaessig, angegeben war „${parsed.protocol}“.`)
   }
 
   const name = sanitizeFilename(record.filename !== '' ? record.filename : 'download')
@@ -49,19 +51,22 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
     headers: { 'user-agent': 'AVefi-Importer' },
     signal: AbortSignal.timeout(600_000)
   })
-  if (!response.ok) throw new Error(`Die Datei war nicht abrufbar (HTTP ${response.status}).`)
-  if (response.body === null) throw new Error('Die Gegenstelle lieferte keinen Inhalt.')
+  if (!response.ok) throw new AuftragsFehler('download_http', { status: response.status },
+    `Die Datei war nicht abrufbar (HTTP ${response.status}).`)
+  if (response.body === null) throw new AuftragsFehler('download_no_body', {}, 'Die Gegenstelle lieferte keinen Inhalt.')
 
   const declared = Number(response.headers.get('content-length') ?? '0')
   if (declared > MAX_BYTES) {
-    throw new Error(`Die Datei ist mit ${Math.round(declared / 1048576)} MB groesser als die zulaessigen ${MAX_BYTES / 1048576} MB.`)
+    throw new AuftragsFehler('download_too_large', { max: MAX_BYTES / 1048576 },
+      `Die Datei ist mit ${Math.round(declared / 1048576)} MB groesser als die zulaessigen ${MAX_BYTES / 1048576} MB.`)
   }
 
   let received = 0
   const counted = Readable.fromWeb(response.body as never).map((chunk: Buffer) => {
     received += chunk.length
     if (received > MAX_BYTES) {
-      throw new Error(`Die Datei ueberschreitet die zulaessigen ${MAX_BYTES / 1048576} MB.`)
+      throw new AuftragsFehler('download_too_large', { max: MAX_BYTES / 1048576 },
+        `Die Datei ueberschreitet die zulaessigen ${MAX_BYTES / 1048576} MB.`)
     }
     return chunk
   })
@@ -76,7 +81,7 @@ export async function run(sql: Sql, payload: Record<string, unknown>): Promise<v
   const info = await stat(dest)
   if (info.size === 0) {
     await unlink(dest).catch(() => undefined)
-    throw new Error('Die Gegenstelle lieferte eine leere Datei.')
+    throw new AuftragsFehler('download_empty', {}, 'Die Gegenstelle lieferte eine leere Datei.')
   }
 
   const base: BaseFormat | null = await guessBaseFormat(dest, name)

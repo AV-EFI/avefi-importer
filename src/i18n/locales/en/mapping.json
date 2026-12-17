@@ -365,7 +365,7 @@
       "running": "Checking …",
       "ok": "{n} nodes checked, nothing to report.",
       "issues": "{n} findings from the schema check",
-      "unavailable": "The schema check is currently unreachable: {detail}"
+      "unavailable": "The schema check did not run. {cause}"
     },
     "defaults": {
       "heading": "Fixed values",
@@ -542,7 +542,7 @@
         "genre": "Genre",
         "production": {
           "date": "Production date",
-          "place": "Production place"
+          "place": "Production country or place"
         },
         "activity": {
           "directing": "Directing",

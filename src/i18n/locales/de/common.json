@@ -46,5 +46,13 @@
     "db_pass": "Das Datenbankpasswort ist der Vorgabewert.",
     "konto_passwort": "Das Konto {betrifft} lässt sich mit einem Passwort aus der Dokumentation anmelden.",
     "hint": "Vor dem ersten Produktivstart ändern. Die Anleitung steht in docs/deployment.md, Abschnitt „Vor dem ersten Produktivstart“."
+  },
+  "pruefdienst": {
+    "http": "Der Prüfdienst antwortete mit einem Fehler (HTTP {status}).",
+    "timeout": "Der Prüfdienst hat nach {seconds} s nicht geantwortet.",
+    "network": "Der Prüfdienst war nicht erreichbar ({code}).",
+    "contract": "Der Prüfdienst spricht Berichtsvertrag {got}, erwartet wird {expected}.",
+    "nofile": "Der Prüfdienst hat keinen Bericht zur Datei geliefert.",
+    "other": "Bei der Prüfung trat ein Fehler auf ({detail})."
   }
 }

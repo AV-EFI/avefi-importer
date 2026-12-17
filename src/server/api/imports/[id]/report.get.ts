@@ -33,7 +33,12 @@ export default defineEventHandler(async (event) => {
   })
 
   const counts: Record<Severity, number> = { error: 0, warning: 0, info: 0 }
-  for (const i of issues) counts[i.severity] = (counts[i.severity] ?? 0) + 1
+  // Wie in der Importuebersicht (#53): Ein Sammeleintrag zaehlt so oft, wie er
+  // Vorkommen buendelt. Sonst nannte die Uebersicht 9 Hinweise, der Bericht 1 (#10).
+  for (const i of issues) {
+    const n = i.params?.['count']
+    counts[i.severity] = (counts[i.severity] ?? 0) + (typeof n === 'number' && n > 0 ? n : 1)
+  }
 
   // Die heutige Version des Profils: Nur damit laesst sich sagen, ob dieses
   // Ergebnis noch zum aktuellen Stand passt.
