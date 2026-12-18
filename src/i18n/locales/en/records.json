@@ -273,6 +273,23 @@
         "orphanItemHeading": "Item {index} without a manifestation",
         "assign": "Assign to a manifestation",
         "assignNone": "– please choose –"
+      },
+      "extra": {
+        "altTitles": "Further titles",
+        "altTitle": "Further title {index}",
+        "addAltTitle": "Add title",
+        "removeAltTitle": "Remove further title {index}",
+        "events": "Events",
+        "eventCategory": "Kind of event {index}",
+        "eventDate": "Date of event {index}",
+        "webresources": "Web links",
+        "webresource": "Web link {index}",
+        "addWebresource": "Add web link",
+        "removeWebresource": "Remove web link {index}",
+        "webresourceHint": "Full address starting with http:// or https://.",
+        "extent": "Length",
+        "extentUnit": "Unit of length",
+        "extentHint": "A number, such as 1250 or 312.5. Leave empty if unknown."
       }
     },
     "error": {

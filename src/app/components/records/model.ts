@@ -169,12 +169,25 @@ export interface UiWork {
   sameAs: UiRef[]
 }
 
+/** Laenge eines Exemplars (`has_extent`); Einheit aus UnitEnum. */
+export interface UiExtent {
+  value: string
+  unit: string
+  raw: Record<string, unknown>
+}
+
 export interface UiManifestation {
   key: number
   raw: Record<string, unknown>
   title: UiTitle
+  /** Weitere Titel (`has_alternative_title`), #32. */
+  altTitles: UiTitle[]
+  /** Ereignisse, etwa das Veroeffentlichungsdatum (#32). */
+  events: UiEvent[]
   identifiers: UiIdentifier[]
   notes: UiValue[]
+  /** Weblinks (`has_webresource`), #32. */
+  webresources: UiValue[]
 }
 
 export interface UiItem {
@@ -191,6 +204,11 @@ export interface UiItem {
   formats: UiFormat[]
   identifiers: UiIdentifier[]
   notes: UiValue[]
+  /** #32: weitere Titel, Ereignisse (Erhaltung, Herstellung), Weblinks, Laenge. */
+  altTitles: UiTitle[]
+  events: UiEvent[]
+  webresources: UiValue[]
+  extent: UiExtent
 }
 
 export interface UiRecord {
@@ -207,12 +225,29 @@ const WORK_MANAGED = [
 ] as const
 
 const EVENT_MANAGED = ['category', 'type', 'has_date', 'located_in', 'has_activity'] as const
-const MANIFESTATION_MANAGED = ['category', 'has_primary_title', 'has_identifier', 'has_note'] as const
-const ITEM_MANAGED = [
-  'category', 'has_primary_title', 'has_identifier', 'has_note', 'element_type',
-  'has_colour_type', 'has_sound_type', 'has_frame_rate', 'has_access_status',
-  'has_duration', 'in_language', 'has_format'
+/**
+ * Bei allen anderen Ereignissen fuehrt der Editor nur Art, Typ und Datum. Ort
+ * und Beteiligte bleiben in der Rohform. Bis zum 19.12.2026 galt hier die Liste
+ * des Produktionsereignisses, und ein Veroeffentlichungsereignis aus einer
+ * LIDO- oder JSON-Lieferung verlor beim Speichern Ort und Beteiligte (#32).
+ */
+const SUB_EVENT_MANAGED = ['category', 'type', 'has_date'] as const
+const MANIFESTATION_MANAGED = [
+  'category', 'has_primary_title', 'has_alternative_title', 'has_event', 'has_identifier', 'has_note',
+  'has_webresource'
 ] as const
+const ITEM_MANAGED = [
+  'category', 'has_primary_title', 'has_alternative_title', 'has_event', 'has_identifier', 'has_note',
+  'has_webresource', 'has_extent', 'element_type', 'has_colour_type', 'has_sound_type', 'has_frame_rate',
+  'has_access_status', 'has_duration', 'in_language', 'has_format'
+] as const
+
+/** Ereignisarten je Ebene, wie sie die Metadatengruppe im August festgehalten hat. */
+export const MANIFESTATION_EVENT_CATEGORIES = [
+  'avefi:PublicationEvent', 'avefi:ProductionEvent', 'avefi:PreservationEvent', 'avefi:ManufactureEvent'
+] as const
+/** Am Exemplar: Erhaltung und die Herstellung der Kopie (Ziel „Herstellungsdatum der Kopie“). */
+export const ITEM_EVENT_CATEGORIES = ['avefi:PreservationEvent', 'avefi:ManufactureEvent'] as const
 
 export const DEFAULT_PRIMARY_TITLE_TYPE = 'PreferredTitle'
 export const DEFAULT_ALT_TITLE_TYPE = 'AlternativeTitle'
@@ -304,6 +339,21 @@ function parseActivity(node: Record<string, unknown>): UiActivity {
   }
 }
 
+function parseEvent(e: Record<string, unknown>, fallback: string): UiEvent {
+  return {
+    key: nextKey(),
+    category: text(e.category) || fallback,
+    type: text(e.type),
+    has_date: text(e.has_date),
+    raw: e
+  }
+}
+
+function parseExtent(node: unknown): UiExtent {
+  const e = rec(node)
+  return { value: text(e.has_value), unit: text(e.has_unit) || 'Metre', raw: e }
+}
+
 export function parseRecord(record: AvefiRecord, config: EditorConfig): UiRecord {
   // Zaehler zuruecksetzen: Die Schluessel landen als id-Attribute im Markup.
   // Ein prozessweiter Zaehler steht auf dem Server bei jedem Aufruf anders als
@@ -333,13 +383,7 @@ export function parseRecord(record: AvefiRecord, config: EditorConfig): UiRecord
     })),
     activities: list(production.has_activity).map(parseActivity),
     subjects: list(w.has_subject).map((s) => parseEntity(s, entityKind(s))),
-    events: others.map((e) => ({
-      key: nextKey(),
-      category: text(e.category) || 'avefi:PublicationEvent',
-      type: text(e.type),
-      has_date: text(e.has_date),
-      raw: e
-    })),
+    events: others.map((e) => parseEvent(e, 'avefi:PublicationEvent')),
     genres: list(w.has_genre).map((g) => parseEntity(g, 'genre')),
     forms: strings(w.has_form).map((v) => ({ key: nextKey(), value: v })),
     identifiers: list(w.has_identifier).map((i) => parseIdentifier(i, config)),
@@ -355,8 +399,11 @@ export function parseRecord(record: AvefiRecord, config: EditorConfig): UiRecord
         key: nextKey(),
         raw: m,
         title: parseTitle(m.has_primary_title, DEFAULT_SUB_TITLE_TYPE),
+        altTitles: list(m.has_alternative_title).map((t) => parseTitle(t, DEFAULT_ALT_TITLE_TYPE)),
+        events: list(m.has_event).map((e) => parseEvent(e, 'avefi:PublicationEvent')),
         identifiers: list(m.has_identifier).map((i) => parseIdentifier(i, config)),
-        notes: strings(m.has_note).map((v) => ({ key: nextKey(), value: v }))
+        notes: strings(m.has_note).map((v) => ({ key: nextKey(), value: v })),
+        webresources: strings(m.has_webresource).map((v) => ({ key: nextKey(), value: v }))
       }
     }),
     items: record.items.map((node) => {
@@ -376,7 +423,11 @@ export function parseRecord(record: AvefiRecord, config: EditorConfig): UiRecord
         })),
         formats: list(it.has_format).map((f) => ({ key: nextKey(), value: formatWert(f), raw: f })),
         identifiers: list(it.has_identifier).map((i) => parseIdentifier(i, config)),
-        notes: strings(it.has_note).map((v) => ({ key: nextKey(), value: v }))
+        notes: strings(it.has_note).map((v) => ({ key: nextKey(), value: v })),
+        altTitles: list(it.has_alternative_title).map((t) => parseTitle(t, DEFAULT_ALT_TITLE_TYPE)),
+        events: list(it.has_event).map((e) => parseEvent(e, 'avefi:PreservationEvent')),
+        webresources: strings(it.has_webresource).map((v) => ({ key: nextKey(), value: v })),
+        extent: parseExtent(it.has_extent)
       }
     })
   }
@@ -417,6 +468,41 @@ function identifiersOut(ids: readonly UiIdentifier[], config: EditorConfig): Rec
 
 function valuesOut(values: readonly UiValue[]): string[] {
   return values.map((v) => v.value.trim()).filter((v) => v !== '')
+}
+
+function altTitlesOut(titles: readonly UiTitle[]): Record<string, unknown>[] {
+  return titles
+    .map((t) => titleOut(t, DEFAULT_ALT_TITLE_TYPE))
+    .filter((t): t is Record<string, unknown> => t !== null)
+}
+
+/**
+ * Ereignisse ausser der Produktion des Werks. Ein Ereignis ohne Typ und Datum
+ * faellt weg, ausser es traegt noch etwas, das der Editor nicht zeigt (Ort,
+ * Beteiligte). Das stammt dann aus der Quelle und bleibt.
+ */
+function eventsOut(events: readonly UiEvent[]): Record<string, unknown>[] {
+  const out: Record<string, unknown>[] = []
+  for (const e of events) {
+    const rest = without(e.raw, SUB_EVENT_MANAGED)
+    if (e.has_date.trim() === '' && e.type.trim() === '' && Object.keys(rest).length === 0) continue
+    rest.category = e.category
+    put(rest, 'type', e.type)
+    put(rest, 'has_date', e.has_date.trim())
+    out.push(rest)
+  }
+  return out
+}
+
+/** Zahl, wenn es eine ist; sonst bleibt der Text, und die Pruefung meldet ihn. */
+function extentOut(e: UiExtent): Record<string, unknown> | null {
+  const v = e.value.trim()
+  if (v === '') return null
+  const n = Number(v.replace(',', '.'))
+  const out = without(e.raw, ['has_value', 'has_unit'])
+  out.has_value = Number.isFinite(n) ? n : v
+  out.has_unit = e.unit || 'Metre'
+  return out
 }
 
 /**
@@ -496,14 +582,7 @@ export function serializeRecord(ui: UiRecord, config: EditorConfig): AvefiRecord
 
   const events: Record<string, unknown>[] = []
   if (Object.keys(production).length > 1) events.push(production)
-  for (const e of w.events) {
-    if (e.has_date.trim() === '' && e.type.trim() === '') continue
-    const out = without(e.raw, EVENT_MANAGED)
-    out.category = e.category
-    put(out, 'type', e.type)
-    put(out, 'has_date', e.has_date.trim())
-    events.push(out)
-  }
+  events.push(...eventsOut(w.events))
   put(work, 'has_event', events)
 
   put(work, 'has_subject', w.subjects
@@ -522,8 +601,11 @@ export function serializeRecord(ui: UiRecord, config: EditorConfig): AvefiRecord
     out.category = 'avefi:Manifestation'
     const title = titleOut(m.title, DEFAULT_SUB_TITLE_TYPE)
     if (title !== null) out.has_primary_title = title
+    put(out, 'has_alternative_title', altTitlesOut(m.altTitles))
+    put(out, 'has_event', eventsOut(m.events))
     put(out, 'has_identifier', identifiersOut(m.identifiers, config))
     put(out, 'has_note', valuesOut(m.notes))
+    put(out, 'has_webresource', valuesOut(m.webresources))
     return out as AvefiNode
   })
 
@@ -551,8 +633,13 @@ export function serializeRecord(ui: UiRecord, config: EditorConfig): AvefiRecord
         return lang
       }))
     put(out, 'has_format', formatsOut(it.formats, config))
+    put(out, 'has_alternative_title', altTitlesOut(it.altTitles))
+    put(out, 'has_event', eventsOut(it.events))
     put(out, 'has_identifier', identifiersOut(it.identifiers, config))
     put(out, 'has_note', valuesOut(it.notes))
+    put(out, 'has_webresource', valuesOut(it.webresources))
+    const extent = extentOut(it.extent)
+    if (extent !== null) out.has_extent = extent
     return out as AvefiNode
   })
 
@@ -645,8 +732,11 @@ export function emptyManifestation(title: string): UiManifestation {
     key: nextKey(),
     raw: { is_manifestation_of: [] },
     title: { key: nextKey(), has_name: title, type: DEFAULT_SUB_TITLE_TYPE, raw: {} },
+    altTitles: [],
+    events: [],
     identifiers: [],
-    notes: []
+    notes: [],
+    webresources: []
   }
 }
 
@@ -657,7 +747,9 @@ export function emptyItem(title: string): UiItem {
     title: { key: nextKey(), has_name: title, type: DEFAULT_SUB_TITLE_TYPE, raw: {} },
     element_type: '', has_colour_type: '', has_sound_type: '',
     has_frame_rate: '', has_access_status: '', duration: '',
-    languages: [], formats: [], identifiers: [], notes: []
+    languages: [], formats: [], identifiers: [], notes: [],
+    altTitles: [], events: [], webresources: [],
+    extent: { value: '', unit: 'Metre', raw: {} }
   }
 }
 
