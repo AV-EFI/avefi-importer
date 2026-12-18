@@ -14,6 +14,9 @@ export default defineEventHandler((event) => {
   const path = getRequestURL(event).pathname
   // Statische Mitbringsel und die Bereitschaftsanzeige bleiben frei.
   if (path.startsWith('/_nuxt/') || path.startsWith('/__nuxt') || path === '/favicon.ico') return
+  // GET /api/health (#42) ist fuer Monitore gedacht und zeigt ohne eigenes
+  // Token nur Zustaende. Hinter der Basis-Authentifizierung waere er nutzlos.
+  if (path === '/api/health') return
 
   const header = getRequestHeader(event, 'authorization') || ''
   if (header.startsWith('Basic ')) {

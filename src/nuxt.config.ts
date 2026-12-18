@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 
 // AVefi Importer — Nuxt-Konfiguration.
@@ -9,6 +10,10 @@ import tailwindcss from '@tailwindcss/vite'
 //   shared/types    Typen, die beide Seiten benutzen
 //
 // Keine fest verdrahtete Domain: alles ueber runtimeConfig/Umgebungsvariablen.
+
+// Version fuer GET /api/health (#42). Das Abbild `production` enthaelt nur
+// .output, keine package.json; deshalb wird sie hier beim Bauen eingelesen.
+const appVersion = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: string }).version ?? ''
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-08-25',
@@ -35,6 +40,11 @@ export default defineNuxtConfig({
     // runtimeConfig vollstaendig zeigt, woran sich die Anwendung bedient.
     authorityEnabled: process.env.AUTHORITY_ENABLED || '',
     authorityLimit: process.env.AUTHORITY_LIMIT || '500',
+    // GET /api/health (#42): Version, Commit (APP_COMMIT, etwa aus der CI) und
+    // das Token fuer die Detailstufe. Ohne HEALTH_TOKEN gibt es nur Zustaende.
+    appVersion,
+    appCommit: process.env.APP_COMMIT || '',
+    healthToken: process.env.HEALTH_TOKEN || '',
     public: {
       // Vertrag: konfigurierbare API-Basis-URL, keine Domainabhaengigkeit
       apiBase: process.env.NUXT_PUBLIC_API_BASE || '/api',

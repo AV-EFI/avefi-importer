@@ -15,7 +15,8 @@ import { claim, complete, fail } from './queue'
 import { beschreibung, hoechstlaufzeit } from './laufzeit'
 import { setStatus } from '../lib/imports'
 import { baseUrl, pruefdienstStatus } from './validate'
-import { authorityEnabledFromEnv } from '../lib/authority/resolve'
+import { authorityEnabledFromEnv, authorityLimitFromEnv } from '../lib/authority/resolve'
+import { starteLebenszeichen, workerVersion } from './lebenszeichen'
 import * as download from './jobs/download'
 import * as detect from './jobs/detect'
 import * as convert from './jobs/convert'
@@ -81,6 +82,20 @@ if (schemaAutomatisch()) {
   console.log(`[worker] Normdaten nachschlagen: ${authorityEnabledFromEnv() ? 'ein' : 'aus (AUTHORITY_ENABLED)'}.`)
 }
 
+// Lebenszeichen fuer GET /api/health (#42): alle 30 s eine Zeile in
+// worker_status, alle 5 Minuten die Erreichbarkeit aus Sicht dieses Prozesses.
+const lebenszeichen = starteLebenszeichen(sql, {
+  normdatenEin: authorityEnabledFromEnv(),
+  gestartet: new Date(startedAt),
+  info: {
+    version: workerVersion(),
+    commit: (process.env.APP_COMMIT ?? '').trim() || null,
+    node: process.version,
+    maxUptimeSekunden: Number.isFinite(maxUptime) ? maxUptime / 1000 : null,
+    authorityLimit: authorityLimitFromEnv()
+  }
+})
+
 /** Fuehrt einen Auftrag aus und pflegt seinen Zustand. */
 async function process_(job: WorkerJobRow): Promise<void> {
   const handler = HANDLERS[job.classname]
@@ -139,11 +154,13 @@ async function loop() {
 
 loop()
   .then(async () => {
+    await lebenszeichen.stop()
     await sql.end({ timeout: 5 })
     process.exit(0)
   })
   .catch(async (e) => {
     console.error('[worker] Abbruch:', e)
+    await lebenszeichen.stop().catch(() => undefined)
     await sql.end({ timeout: 5 }).catch(() => undefined)
     process.exit(1)
   })

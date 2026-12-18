@@ -193,6 +193,19 @@ CREATE INDEX IF NOT EXISTS idx_imports_institution ON imports(institution_id);
 CREATE INDEX IF NOT EXISTS idx_records_import       ON records(import_id);
 CREATE INDEX IF NOT EXISTS idx_worker_jobs_status   ON worker_jobs(status, run_at);
 
+-- Lebenszeichen des Workers fuer GET /api/health (#42). Der Worker hat keinen
+-- Port; er schreibt alle 30 s eine Zeile und alle 5 Minuten, was er von sich aus
+-- erreicht (Pruefdienst, Normdatenquellen). Diese Sicht fehlte bei #38 und #39.
+-- Eine Zeile je Prozess; alte Zeilen raeumt der Worker selbst weg.
+CREATE TABLE IF NOT EXISTS worker_status (
+    worker_id    TEXT PRIMARY KEY,                     -- Rechnername:PID
+    started_at   TIMESTAMPTZ NOT NULL,
+    seen_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    pruefungen   JSONB NOT NULL DEFAULT '{}',
+    info         JSONB NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_worker_status_seen ON worker_status(seen_at DESC);
+
 -- Start-Institution (Passwort des Admin-Users setzt der Seed-Bot).
 INSERT INTO institutions (name, slug) VALUES ('Deutsches Filminstitut', 'dfi')
     ON CONFLICT (slug) DO NOTHING;

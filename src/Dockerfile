@@ -40,6 +40,9 @@ FROM node:24-alpine AS production
 WORKDIR /app
 RUN apk update && apk add --no-cache tini && rm -rf /var/cache/apk/* && test -x /sbin/tini
 ENV NODE_ENV=production
+# Commit fuer GET /api/health (#42), etwa --build-arg APP_COMMIT=$(git rev-parse --short HEAD).
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT
 COPY --from=build /app/.output /app/.output
 # Die Doku-Rubriken (/dokumentation/handbuch, /dokumentation/oberflaeche)
 # werden zur Laufzeit von der Platte gelesen. Kopiert wird das ganze docs/,
@@ -60,6 +63,9 @@ FROM node:24-alpine AS worker
 WORKDIR /app
 RUN apk update && apk add --no-cache tini && rm -rf /var/cache/apk/* && test -x /sbin/tini
 ENV NODE_ENV=production
+# Commit fuer GET /api/health (#42), etwa --build-arg APP_COMMIT=$(git rev-parse --short HEAD).
+ARG APP_COMMIT=""
+ENV APP_COMMIT=$APP_COMMIT
 # Keine Hoechstlaufzeit: Der Selbstneustart ist eine Vorkehrung fuer den
 # Entwicklungsbetrieb mit eingehaengtem Code (siehe server/worker/laufzeit.ts).
 ENV WORKER_MAX_UPTIME=0
