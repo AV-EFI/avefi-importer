@@ -66,6 +66,8 @@ function enumNames(schema: SchemaModel, targetTypes: readonly string[]): string[
   }
   names.add('TitleTypeEnum')
   names.add('LanguageUsageEnum')
+  // Einheit der Laenge am Exemplar (#32).
+  names.add('UnitEnum')
   for (const a of ACTIVITY_CATEGORIES) names.add(a.enumName)
   for (const e of EVENT_CATEGORIES) if (e.enumName !== null) names.add(e.enumName)
   // Nur Listen mitgeben, die auch Werte haben — eine leere Liste ist kein Angebot.

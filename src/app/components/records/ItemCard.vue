@@ -9,7 +9,7 @@
  * Seitenaufbau noch Reiter; sie bekommt ein Exemplar und meldet, was der
  * Benutzer will.
  */
-import { emptyFormat, emptyIdentifier, emptyLanguage, emptyValue, type UiIdentifier, type UiItem, type UiValue } from './model'
+import { emptyFormat, emptyIdentifier, emptyLanguage, emptyValue, ITEM_EVENT_CATEGORIES, type UiIdentifier, type UiItem, type UiValue } from './model'
 import { FORMAT_KLASSEN, formatEnum, teileFormatwert } from '#shared/formatklassen'
 
 const props = defineProps<{
@@ -20,6 +20,8 @@ const props = defineProps<{
   heading: string
   enums: (name: string) => string[]
   resourceTypes: string[]
+  /** Ereignisarten mit ihrer Werteliste, aus der Konfiguration (#32). */
+  eventCategories: ReadonlyArray<{ category: string; enumName: string | null }>
 }>()
 
 const emit = defineEmits<{ remove: [] }>()
@@ -115,7 +117,22 @@ function addValue(list: UiValue[]) {
                :aria-describedby="`it-duration-hint-${item.key}`" placeholder="PT01H30M00S">
         <span :id="`it-duration-hint-${item.key}`" class="note">{{ t('records.editor.item.durationHint') }}</span>
       </div>
+      <div class="ed-f">
+        <label :for="`it-extent-${item.key}`">{{ t('records.editor.extra.extent') }}</label>
+        <span class="ed-extent">
+          <input :id="`it-extent-${item.key}`" v-model="item.extent.value" class="ui-input" type="text"
+                 inputmode="decimal" :aria-describedby="`it-extent-hint-${item.key}`">
+          <RecordsEnumSelect :id="`it-extent-unit-${item.key}`" v-model="item.extent.unit"
+                             :values="enums('UnitEnum').length ? enums('UnitEnum') : ['Metre', 'Feet']"
+                             :label="t('records.editor.extra.extentUnit')" />
+        </span>
+        <span :id="`it-extent-hint-${item.key}`" class="note">{{ t('records.editor.extra.extentHint') }}</span>
+      </div>
     </div>
+
+    <RecordsLevelExtras :alt-titles="item.altTitles" :events="item.events" :webresources="item.webresources"
+                        :categories="ITEM_EVENT_CATEGORIES" :event-categories="eventCategories"
+                        :enums="enums" :scope="heading" :id-prefix="`it-${item.key}`" />
 
     <div class="ed-sub">
       <span class="ed-sublabel">{{ t('records.editor.item.languages') }}</span>
@@ -203,4 +220,6 @@ function addValue(list: UiValue[]) {
 <style scoped>
 /* Wie in EnumSelect.vue: der Hinweis gehoert unter das Feld, nicht daneben. */
 .ed-format { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 }
+.ed-extent { display: flex; gap: 6px; align-items: center }
+.ed-extent .ui-input { min-width: 0; flex: 1 }
 </style>

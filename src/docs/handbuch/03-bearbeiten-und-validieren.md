@@ -42,9 +42,13 @@ und ist eine interaktive Vue-Oberfläche mit den Reitern **Werk / Manifestatione
   mit GND/Wikidata/VIAF verknüpfbar.
 - **Ereignisse, Genre & Form, Identifier, Notizen** — jeweils wiederholbar.
 
-**Manifestation / Exemplar:** Titel, Identifier, Notizen; beim Exemplar zusätzlich
-Elementtyp, Farbe, Ton, Bildrate, Zugang, Dauer und Sprachen — alle Auswahllisten
-kommen direkt aus dem Schema (`model.schema.json`).
+**Manifestation / Exemplar:** Titel, weitere Titel, Ereignisse, Weblinks, Identifier,
+Notizen; beim Exemplar zusätzlich Elementtyp, Farbe, Ton, Bildrate, Zugang, Dauer,
+Länge (Zahl und Einheit), Sprachen und Format — alle Auswahllisten kommen direkt aus
+dem Schema (`model.schema.json`). Als Ereignisse bietet die Manifestation
+Veröffentlichung, Produktion, Erhaltung und Herstellung an, das Exemplar Erhaltung und
+Herstellung der Kopie. Was ein Ereignis sonst noch trägt (Ort, Beteiligte), zeigt der
+Editor nicht, behält es aber beim Speichern.
 
 **Speichern** schreibt den Datensatz als JSON, berechnet die Vollständigkeit neu und
 aktualisiert `avefi.v1.json`. Über **{ } JSON** lässt sich der erzeugte AVefi-Datensatz

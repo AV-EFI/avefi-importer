@@ -30,6 +30,28 @@ GitHub weiter.
 
 ---
 
+## 2026-12-19 — Sieben Feldgruppen im Datensatzeditor (#32, aus eigenem Antrieb)
+
+> **Feldgruppen der Zuordnung fehlten im Editor** — selbst festgestellt am 21.10.2026
+> beim Abgleich nach Jaspers Hinweis in #28, als nachgelagert eingeordnet.
+
+Der Editor führt jetzt auch an der Manifestation **weitere Titel, Ereignisse
+(Veröffentlichungsdatum) und Weblinks** und am Exemplar **weitere Titel, Länge,
+Weblinks und Ereignisse (Erhaltung, Herstellungsdatum der Kopie)**. Die Länge ist
+Zahl plus Einheit aus `UnitEnum`; eine lesbare Zahl wird als Zahl geschrieben, auch
+mit Dezimalkomma, eine unlesbare bleibt stehen und fällt in der Schemaprüfung auf.
+Die Genauigkeit (`has_precision`) zeigt der Editor nicht, sie bleibt erhalten.
+
+- **Gefundener Fehler**: Bei Ereignissen am Werk, die keine Produktion sind, fielen
+  beim Speichern Ort (`located_in`) und Beteiligte (`has_activity`) weg. Die Aussage
+  in #32, es gehe nichts verloren, stimmte dafür nicht. Jetzt verwaltet der Editor an
+  solchen Ereignissen nur Art, Typ und Datum und reicht den Rest durch; ein Ereignis,
+  dem nur Typ und Datum geleert werden, bleibt stehen, solange es noch etwas trägt.
+- **Tests**: `tests/frontend/datensatz-feldgruppen.test.ts` (unveränderter Rückweg,
+  Ort am Ereignis, Länge als Zahl, leere Einträge fallen weg).
+
+---
+
 ## 2026-12-16 — Berichtsvertrag 2.0 mit Schema 3.0 (aus eigenem Antrieb)
 
 `av-efi-schema` 0.8.0 bringt Schemafassung 3.0 und den Berichtsvertrag 2.0. Der

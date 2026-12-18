@@ -17,7 +17,7 @@ import { recordsService } from '~/services/records'
 import { apiFailure, failureText } from '~/components/records/errors'
 import {
   addSameAs, emptyActivity, emptyEntity, emptyEvent, emptyIdentifier, emptyItem,
-  emptyLanguage, emptyManifestation, emptyTitle, emptyValue, nextKey, parseRecord,
+  emptyLanguage, emptyManifestation, emptyTitle, emptyValue, MANIFESTATION_EVENT_CATEGORIES, nextKey, parseRecord,
   serializeRecord, splitMatches, DEFAULT_ALT_TITLE_TYPE, DEFAULT_PRIMARY_TITLE_TYPE,
   type UiIdentifier, type UiItem, type UiManifestation, type UiRecord, type UiValue
 } from '~/components/records/model'
@@ -705,6 +705,10 @@ function backToList() {
             <RecordsEnumSelect :id="`m-title-type-${m.key}`" v-model="m.title.type" :values="enums('TitleTypeEnum')"
                                :label="t('records.editor.work.titleType')" />
           </div>
+          <RecordsLevelExtras :alt-titles="m.altTitles" :events="m.events" :webresources="m.webresources"
+                              :categories="MANIFESTATION_EVENT_CATEGORIES" :event-categories="eventCategories"
+                              :enums="enums" :scope="t('records.editor.manifestation.heading', { index: i + 1 })"
+                              :id-prefix="`m-${m.key}`" />
           <div v-for="(id, j) in m.identifiers" :key="id.key" class="ed-title-row">
             <select v-model="id.resourceType" class="ui-input" :aria-label="t('records.editor.work.identifierType')">
               <option v-for="name in resourceTypes" :key="name" :value="name">
@@ -745,7 +749,7 @@ function backToList() {
             <RecordsItemCard v-for="(it, j) in itemsOf(m)" :key="it.key" :item="it" :index="ui.items.indexOf(it)"
                              :heading="t('records.editor.structure.itemHeading', {
                                index: j + 1, manifestation: i + 1 })"
-                             :enums="enums" :resource-types="resourceTypes"
+                             :enums="enums" :resource-types="resourceTypes" :event-categories="eventCategories"
                              @remove="removeAt(ui.items, ui.items.indexOf(it))" />
             <button type="button" class="btn btn-outline btn-sm"
                     :aria-label="inManifestation(i, t('records.editor.item.add'))"
@@ -769,7 +773,7 @@ function backToList() {
             <RecordsItemCard :item="it" :index="ui.items.indexOf(it)"
                              :heading="t('records.editor.structure.orphanItemHeading', {
                                index: orphanItems.indexOf(it) + 1 })"
-                             :enums="enums" :resource-types="resourceTypes"
+                             :enums="enums" :resource-types="resourceTypes" :event-categories="eventCategories"
                              @remove="removeAt(ui.items, ui.items.indexOf(it))" />
             <label v-if="ui.manifestations.length > 0" class="ed-assign">
               {{ t('records.editor.structure.assign') }}

@@ -273,6 +273,23 @@
         "orphanItemHeading": "Exemplar {index} ohne Manifestation",
         "assign": "Einer Manifestation zuordnen",
         "assignNone": "– bitte wählen –"
+      },
+      "extra": {
+        "altTitles": "Weitere Titel",
+        "altTitle": "Weiterer Titel {index}",
+        "addAltTitle": "Titel hinzufügen",
+        "removeAltTitle": "Weiteren Titel {index} entfernen",
+        "events": "Ereignisse",
+        "eventCategory": "Art von Ereignis {index}",
+        "eventDate": "Datum von Ereignis {index}",
+        "webresources": "Weblinks",
+        "webresource": "Weblink {index}",
+        "addWebresource": "Weblink hinzufügen",
+        "removeWebresource": "Weblink {index} entfernen",
+        "webresourceHint": "Vollständige Adresse mit http:// oder https://.",
+        "extent": "Länge",
+        "extentUnit": "Einheit der Länge",
+        "extentHint": "Zahl, etwa 1250 oder 312,5. Leer lassen, wenn unbekannt."
       }
     },
     "error": {
