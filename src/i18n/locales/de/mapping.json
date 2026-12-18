@@ -657,7 +657,8 @@
         "title": {
           "primary": "Bevorzugter Titel des Werks.",
           "alternative": "Neben-, Verleih- oder Untertitel.",
-          "series": "Titel der Reihe, zu der das Werk gehört."
+          "series": "Titel der Reihe, zu der das Werk gehört.",
+          "supplied": "Vom Archiv vergebener Titel für einen Film, der keinen eigenen trägt."
         },
         "type": "Monografisch, Sammlung, Serie oder Teil.",
         "variant_type": "Art der Manifestation, etwa gekürzt oder koloriert.",
@@ -700,7 +701,8 @@
       },
       "manifestation": {
         "title": {
-          "primary": "Titel dieser Manifestation."
+          "primary": "Titel dieser Manifestation.",
+          "supplied": "Vom Archiv vergebener Titel für einen Film, der keinen eigenen trägt."
         },
         "publication": {
           "date": "Datum der Veröffentlichung oder Erstaufführung."
@@ -713,7 +715,8 @@
       },
       "item": {
         "title": {
-          "primary": "Titel dieses Exemplars."
+          "primary": "Titel dieses Exemplars.",
+          "supplied": "Vom Archiv vergebener Titel für einen Film, der keinen eigenen trägt."
         },
         "identifier": {
           "local": "Signatur oder Inventarnummer des Exemplars.",
@@ -741,6 +744,15 @@
         },
         "manufacture": {
           "date": "Wann wurde diese Kopie hergestellt."
+        },
+        "format": {
+          "film": "Träger oder Datei, auf der das Exemplar vorliegt.",
+          "video": "Träger oder Datei, auf der das Exemplar vorliegt.",
+          "audio": "Träger oder Datei, auf der das Exemplar vorliegt.",
+          "optical": "Träger oder Datei, auf der das Exemplar vorliegt.",
+          "digitalfile": "Träger oder Datei, auf der das Exemplar vorliegt.",
+          "encoding": "Träger oder Datei, auf der das Exemplar vorliegt.",
+          "any": "Träger oder Datei, auch gemischt: Film, Video, Ton, optischer Datenträger, Datei, Kodierung."
         }
       },
       "work.title.supplied": "Vom Archiv vergebener Titel für einen Film, der keinen eigenen trägt.",
@@ -1015,6 +1027,12 @@
       "transform_riskyRegex": "Schritt {schritt}: Das Muster {muster} wiederholt eine Gruppe, in der schon etwas wiederholt wird. Bei Werten, die fast passen, kann das sehr lange rechnen. Besser die Wiederholung innen oder außen weglassen oder eine feste Anzahl angeben.",
       "data_patternBalance": "Das Muster passt auf alle {zeilen} betrachteten Zeilen.",
       "data_patternGap": "Das Muster passt auf {n} der {zeilen} betrachteten Zeilen. In {ohne} Zeilen bleibt der Teil leer, zum Beispiel in Zeile {beispiele}."
+    },
+    "checkTyp": {
+      "list": "eine Liste",
+      "number": "eine Zahl",
+      "text": "einen Einzelwert",
+      "any": "beliebiges"
     },
     "versionView": {
       "crumb": "Version {n}",

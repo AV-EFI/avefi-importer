@@ -30,6 +30,63 @@ GitHub weiter.
 
 ---
 
+## 2026-12-18 — Vorabprüfung der Liste „Nicht geprüft“ aus Stefans Oberflächenprüfung (#10)
+
+Stefan Stretz hatte am 01.12. vermerkt, was er noch nicht geprüft hatte:
+Schemafehler an Datensätzen, `merge.conflict`, `identifier.duplicate`,
+Wertfehler im Zuordnungseditor, ⚙-Einstellungen, Tooltips und
+Screenreader-Texte. Vor seinem nächsten Durchgang haben wir das selbst
+durchgesehen, und zwar auf zwei Wegen:
+
+* im Code: jeder Meldungscode mit echten Bausteinen, gerendert mit den echten
+  Sprachdateien;
+* in der englischen Oberfläche: eine eigens gebaute Testdatei mit doppelten
+  Kennungen, falschen Werten, ungültigem Datum und fehlendem Titel. Dazu ein
+  Durchlauf mit Playwright über die Importliste, die Importseite, den
+  Prüfbericht, den Zuordnungseditor mit aufgeklappten ⚙-Einstellungen, die
+  Datensätze, den Datensatzeditor, Profile, Formatprüfung, Konten und das
+  Profil. Gelesen wurden sichtbarer Text, `title`, `aria-label`,
+  `aria-description`, `placeholder` und `alt`.
+
+Gefunden und behoben:
+
+1. **Doppelte Kennung aus der Tabelle, Satz ohne Kennung (DE und EN).** Der
+   Importer meldet doppelte Exemplar- und Manifestationskennungen schon beim
+   Lesen der Tabelle unter `identifier.duplicate`. Seit dem Berichtsvertrag 1.1
+   heißt die Meldung des Prüfdienstes genauso, und ihr Satz griff auch für die
+   des Importers. Der Baustein `identifier` fehlte dort, deshalb stand im
+   Prüfbericht „Die Kennung  ist nicht eindeutig“. Abhilfe sind eigene
+   Varianten `identifier_duplicate__item` und `__manifestation`, wieder mit
+   Kennung und Zeile. Sie gelten auch für schon gespeicherte Berichte.
+2. **Deutsche Ziel- und Schrittnamen in englischen Sätzen.** Bei Wertfehlern
+   stand „“35 mm” is not a permitted value for “Format (alle
+   Traegerklassen)”“. Ebenso betroffen: `target.identifierPattern`, die
+   Klammer-Hinweise, `transform.typeMismatch` („Step 2 (Datum nach ISO) expects
+   einen Einzelwert …“) und `chain.order`. Die Oberfläche übersetzt diese
+   Bausteine jetzt selbst (`sprachBausteine` in `useMeldungstext`). Der Server
+   schickt dafür zusätzlich `zielKey`, `opKey`, `erwartetTyp` und
+   `bekommenTyp`. Ältere Berichte laufen über `targetField`. Neu sind die
+   Schlüssel `mapping.checkTyp.*`.
+3. **Pfad unter Prüfmeldungen in der Zweigansicht** („Werk › Werkart“): wird
+   jetzt in der Sprache der Oberfläche gebaut, wie in der Spaltenliste.
+4. **Feldhilfe im Prüfbericht und fehlende Zielbeschreibungen.** Die Feldhilfe
+   zeigte die deutsche Beschreibung des Servers. Für die Archivtitel und alle
+   sieben Formatziele fehlten Beschreibungen in beiden Sprachen; sie sind
+   ergänzt.
+
+Danach zeigte der Durchlauf in der englischen Oberfläche nur noch deutsche
+Inhalte aus den Daten selbst: Titel, Dateinamen und Profilnamen.
+
+Nicht berührt: Die Prüfung mit dem Screenreader selbst bleibt Stefans und
+Elias' Sache (#11).
+
+### Geprüft
+
+* 7 neue Tests in `tests/frontend/meldungstext.test.ts`, Wächter in
+  `berichtscodes.test.ts` erweitert, alle Tests grün, `nuxt typecheck` sauber.
+
+---
+
 ## 2026-12-16 — Berichtsvertrag 2.0 mit Schema 3.0 (aus eigenem Antrieb)
 
 `av-efi-schema` 0.8.0 bringt Schemafassung 3.0 und den Berichtsvertrag 2.0. Der

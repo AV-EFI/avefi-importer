@@ -140,6 +140,41 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
     return /[.!?…]\s*$/u.test(text) ? text : `${text.trimEnd()}.`
   }
 
+  /**
+   * Bausteine, die der Server als deutsche Beschriftung mitschickt, in der
+   * Sprache der Oberflaeche.
+   *
+   * Der Mappingkern setzt in manche Saetze die Beschriftung eines Ziels oder
+   * Schritts ein (`ziel`, `label`) und beschreibt Typen in Worten
+   * (`erwartet`, `bekommen`). Die Saetze selbst waren uebersetzt, die
+   * Bausteine nicht: In der englischen Oberflaeche stand „“35 mm” is not a
+   * permitted value for “Format (alle Traegerklassen)”“ (Vorabpruefung zu #10,
+   * 18.12.2026). Ersetzt wird ueber den Schluessel, den der Server daneben
+   * schickt (`zielKey`, `opKey`, `erwartetTyp`, `bekommenTyp`), sonst ueber
+   * `targetField`. Ohne Uebersetzung bleibt der mitgeschickte Wert.
+   */
+  function sprachBausteine(p: Bausteine, zielFeld?: string): Bausteine {
+    const out: Bausteine = { ...p }
+    const zielKey = typeof p['zielKey'] === 'string' && p['zielKey'] !== '' ? p['zielKey'] : zielFeld
+    if (zielKey !== undefined && zielKey !== '' && te(`mapping.targets.${zielKey}`)) {
+      const name = t(`mapping.targets.${zielKey}`)
+      if ('ziel' in out) out['ziel'] = name
+      if ('label' in out && !('opKey' in out)) out['label'] = name
+    }
+    const op = p['opKey']
+    if (typeof op === 'string' && te(`mapping.op.${op}`)) out['label'] = t(`mapping.op.${op}`)
+    for (const [roh, ziel] of [['erwartetTyp', 'erwartet'], ['bekommenTyp', 'bekommen']] as const) {
+      const typ = p[roh]
+      if (typeof typ === 'string' && te(`mapping.checkTyp.${typ}`)) out[ziel] = t(`mapping.checkTyp.${typ}`)
+    }
+    // `chain.order` nennt Schritte mit ihrem Kurznamen.
+    for (const name of ['nachschlag', 'davor'] as const) {
+      const wert = p[name]
+      if (typeof wert === 'string' && te(`mapping.op.${wert}`)) out[name] = t(`mapping.op.${wert}`)
+    }
+    return out
+  }
+
   function zielnameVorgabe(key: string): string {
     const i18nKey = `mapping.targets.${key}`
     return te(i18nKey) ? t(i18nKey) : key
@@ -148,7 +183,7 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
   function meldung(m: MappingMessage): string {
     const key = `mapping.checkMsg.${codeSchluessel(String(m.code))}`
     if (!te(key)) return m.text ?? m.code
-    return t(key, { ...(m.params ?? {}) })
+    return t(key, sprachBausteine({ ...(m.params ?? {}) }))
   }
 
   function hinweis(h: CompletenessHint): string {
@@ -175,6 +210,7 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
     )
     // Betrifft den ganzen Datensatz: eigener Satz (`…__record`), sonst bleibt
     // der Akkusativ als Rueckfall fuer Saetze, in die er passt.
+    Object.assign(p, sprachBausteine(p, issue.targetField))
     const ganzerSatz = p['field'] === ''
     if (ganzerSatz) p['field'] = t('imports.issue.wholeRecord')
     const feldKey = p['feldKey']
@@ -205,7 +241,7 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
 
   /** Eine Beanstandung des Zuordnungseditors (Checks, Zweigansicht). */
   function pruefung(check: MappingCheck, zielname: (key: string) => string = zielnameVorgabe): string {
-    return satz(check.code, {
+    return satz(check.code, sprachBausteine({
       field: check.targetField !== undefined ? zielname(check.targetField) : '',
       column: check.sourceField ?? '',
       value: check.value ?? '',
@@ -213,7 +249,7 @@ export function meldungstexte(tRoh: Uebersetzer, te: (key: string) => boolean): 
       // Bausteine, die der Mappingkern mitschickt — ohne sie muesste der
       // deutsche Serversatz stehen bleiben.
       ...(check.params ?? {})
-    }, check.message, ['mapping.checkMsg'], false)
+    }, check.targetField), check.message, ['mapping.checkMsg'], false)
   }
 
   /** Ein Befund der zeilengenauen Diagnose: Satz und Loesungshinweis. */

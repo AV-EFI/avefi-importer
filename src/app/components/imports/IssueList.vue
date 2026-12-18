@@ -204,7 +204,12 @@ const ersteFeldstelle = computed(() => {
 
 function feld(issue: ValidationIssue): FieldHelp | null {
   const key = String(issue.targetField ?? '')
-  return key === '' ? null : (props.fieldHelp[key] ?? null)
+  const hilfe = key === '' ? null : (props.fieldHelp[key] ?? null)
+  if (hilfe === null) return null
+  // Die Beschreibung kommt vom Server auf Deutsch; uebersetzt steht sie unter
+  // mapping.targetDescs (Vorabpruefung zu #10, 18.12.2026).
+  const i18nKey = `mapping.targetDescs.${key}`
+  return te(i18nKey) ? { ...hilfe, description: t(i18nKey) } : hilfe
 }
 
 function zeigtFeld(issue: ValidationIssue, index: number): boolean {

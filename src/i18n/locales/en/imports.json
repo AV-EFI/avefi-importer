@@ -549,6 +549,8 @@
       "file_invalid_json": "The file is not valid JSON and could not be read.",
       "file_unreadable": "The file could not be read. It may not be UTF-8 encoded.",
       "identifier_duplicate": "The identifier {identifier} is not unique; it occurs more than once in this delivery.",
+      "identifier_duplicate__item": "The item identifier “{id}” already appears in row {zeile}. Two items with the same identifier fail the schema check. Either the rows mean the same item — in which case work grouping should be configured accordingly — or the column is unsuitable as an identifier and should be mapped to a different target.",
+      "identifier_duplicate__manifestation": "The manifestation identifier “{id}” already appears in row {zeile}. Two manifestations with the same identifier fail the schema check. Either the rows mean the same manifestation — in which case work grouping should be configured accordingly — or the column is unsuitable as an identifier and should be mapped to a different target.",
       "internal_error": "An internal error occurred during the check. The report is incomplete in that respect.",
       "issuer_placeholder": "The record names the placeholder identifier {issuer_id} as data provider. It must be replaced by your own ISIL.",
       "name_empty": "A person, place, genre or subject has no name.",

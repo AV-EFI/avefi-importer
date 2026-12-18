@@ -257,10 +257,24 @@ function checksFor(target: string | undefined): MappingCheck[] {
   return props.checks.filter((c) => c.targetField === target)
 }
 
-/** Der Schemapfad eines Ziels — der Vertrag verlangt seine Anzeige. */
+const groupLabel = useGroupLabel()
+
+/**
+ * Der Pfad eines Ziels — der Vertrag verlangt seine Anzeige.
+ *
+ * Gebaut wie `targetPath` im Editor, in der Sprache der Oberflaeche. Bis zum
+ * 18.12.2026 stand hier der Katalogpfad des Servers, und die englische
+ * Oberflaeche zeigte unter jeder Pruefmeldung „Werk › Werkart“ (Vorabpruefung
+ * zu #10).
+ */
 function schemaPathOf(key: string | undefined): string {
   if (key === undefined) return ''
-  return byKey.value.get(key)?.path ?? key
+  const target = byKey.value.get(key)
+  if (target === undefined) return key
+  const ebene = t(`mapping.level.${target.level}`)
+  const gruppe = groupLabel(target.group)
+  const teile = gruppe === ebene ? [ebene] : [ebene, gruppe]
+  return [...teile, labelOf(key)].join(' › ')
 }
 
 /** Wie viele Werte dieses Zweigs warten noch auf eine Entscheidung? */
