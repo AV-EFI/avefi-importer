@@ -198,6 +198,12 @@ erreichbar.
 | POST | `/api/auth/logout` | Abmelden. |
 | GET | `/api/auth/me` | Aktuelles Konto. |
 
+### Betrieb
+
+| Methode | Pfad | Zweck |
+|---|---|---|
+| GET | `/api/health` | Zustand von Datenbank, Pruefdienst, Worker und Normdaten, fuer Monitore. Als einziger Endpunkt ohne Sitzung und am Demo-Zugriffsschutz vorbei; oeffentlich nur Zustaende, mit `HEALTH_TOKEN` mehr. 503 bei Ausfall. Siehe `docs/deployment.md`. |
+
 ### Importe
 
 | Methode | Pfad | Zweck |

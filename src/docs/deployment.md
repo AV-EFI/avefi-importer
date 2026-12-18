@@ -419,6 +419,8 @@ Falle: Der Worker las damals nur die Namen ohne Praefix und fiel bei reiner
 | `AUTHORITY_ENABLED` | nein | aus | Normdatenanreicherung. Wahr bei `1`, `true`, `ja`, `on`. Vertraglich nicht geschuldet. **In `web` UND `worker` gleich setzen** — siehe unten. |
 | `AUTHORITY_LIMIT` | nein | `500` | Obergrenze der frischen Nachschlagevorgaenge je Konvertierung. Unbrauchbare Angaben fallen auf 500 zurueck. Ebenfalls in beiden Containern gleich setzen. |
 | `AUTHORITY_USER_AGENT` | nein | `AVefiImporter/2.0 (+https://github.com/AV-EFI/avefi-importer)` | Kennung gegenueber lobid, VIAF und Wikidata. Die Dienste bitten um eine Kontaktangabe des Betreibers, etwa Adresse der Instanz und eine E-Mail. Bis zum 10.11.2026 stand hier fest die Adresse der Demo. In beiden Containern gleich setzen. |
+| `HEALTH_TOKEN` | nein | leer | Token fuer die Detailstufe von `GET /api/health`, nur in `web`. Leer heisst: nur Zustaende. Siehe [Gesundheitsendpunkt](#gesundheitsendpunkt-get-apihealth). |
+| `APP_COMMIT` | nein | leer | Commit, den `GET /api/health` in der Detailstufe nennt. Im Bau etwa mit `--build-arg APP_COMMIT=$(git rev-parse --short HEAD)`. |
 | `APP_DOMAIN` | nein | `localhost` | Nur fuer die Traefik-Regel in `docker-compose.dev.yml`. Die Anwendung selbst kennt keine feste Domain. |
 | `DB_SCHEMA_AUTO` | nein | an | Beim Start wird `db/schema.sql` angewandt. Mit `0` unterbleibt das; dann ist `npm run migrate` der Weg. Fuer eine fremdverwaltete Datenbank gedacht, in der die Anwendung nichts anlegen darf. |
 | `SEED_EMAIL` | nein (nur `npm run seed`) | `admin@av-efi.net` | Anmeldename des ersten Kontos. |
@@ -462,6 +464,83 @@ Sprachtabellen liegen im Programm und brauchen kein Netz; sie wirken immer.
 Die Laendertabelle fuehrt nur GND-Nummern: Hinter „Land normalisieren" steht
 deshalb immer eine GND-ID, gleich welche Quelle ein Normdatenschritt danach
 befragt.
+
+## Gesundheitsendpunkt `GET /api/health`
+
+Fuer Uptime-Checks und Proben (#42). Ohne Anmeldung erreichbar, auch wenn
+`DEMO_PASSWORD` gesetzt ist.
+
+```mermaid
+flowchart LR
+  M[Monitor] -->|GET /api/health| W[web]
+  W -->|SELECT 1| D[(PostgreSQL)]
+  W -->|/health| V[Pruefdienst]
+  W -->|liest worker_status| D
+  K[worker] -->|alle 30 s Lebenszeichen| D
+  K -->|alle 5 min /health| V
+  K -->|alle 5 min, wenn AUTHORITY_ENABLED| N[lobid · VIAF · Wikidata]
+```
+
+Der Worker hat keinen Port. Er schreibt deshalb alle 30 Sekunden eine Zeile in
+die Tabelle `worker_status`, auch waehrend eines langen Auftrags. Alle
+5 Minuten prueft er aus seiner eigenen Sicht, ob er den Pruefdienst erreicht
+und, bei eingeschalteter Normdatenanreicherung, GND (lobid), VIAF und
+Wikidata. Je Quelle ist das eine Suche nach einem Treffer, ohne Wiederholung.
+Genau diese Sicht fehlte bei #39 (Pruefdienst) und #38 (kein Netz aus dem
+Worker, waehrend der Editor in `web` dieselben Namen fand). Wechselt eine
+Erreichbarkeit, steht das auch im Log des Workers.
+
+**Oeffentliche Antwort**, nur Zustaende:
+
+```json
+{
+  "status": "ok",
+  "db": "ok",
+  "pruefdienst": "ok",
+  "worker": { "status": "ok", "letzteMeldung": "2026-12-18T15:00:06.108Z" },
+  "normdaten": "ok"
+}
+```
+
+| Feld | Werte | Bedeutung |
+|---|---|---|
+| `status` | `ok`, `eingeschraenkt`, `fehler` | Gesamtzustand |
+| `db` | `ok`, `fehler` | `SELECT 1` aus Sicht von `web` |
+| `pruefdienst` | `ok`, `fehler` | `/health` des Pruefdienstes aus Sicht von `web` |
+| `worker.status` | `ok`, `fehler` | `fehler`, wenn die letzte Meldung aelter als 120 s ist oder keine vorliegt |
+| `normdaten` | `ok`, `fehler`, `aus`, `unbekannt` | Erreichbarkeit der Quellen aus Sicht des Workers; `unbekannt` ohne lebenden Worker oder vor seiner ersten Pruefung |
+
+**HTTP-Status:** 503 bei `fehler`, also wenn Datenbank, Pruefdienst oder Worker
+ausfallen. Sind nur Normdatenquellen nicht erreichbar, bleibt es bei 200 mit
+`status: "eingeschraenkt"`: Externe Dienste sind kein Ausfall des Importers,
+ein Monitor soll deswegen nicht anschlagen.
+
+**Detailstufe:** Ist `HEALTH_TOKEN` gesetzt, liefert der Endpunkt mit diesem
+Token zusaetzlich:
+
+* `version`: App-Version, Commit (`APP_COMMIT`), Node, Berichtsvertrag,
+  Schemafassung des Pruefdienstes,
+* `worker`: Start, Laufzeit, Zahl der aktiven Worker, Version und je Pruefung
+  Zustand, Zeitpunkt, Dauer und Fehlerart (`timeout`, `http 503`,
+  `network ENETUNREACH` …),
+* `warteschlange`: wartende und laufende Auftraege, Alter des aeltesten
+  wartenden, fehlgeschlagene der letzten 24 Stunden,
+* `konfiguration`: Normdatenschalter in `web` und im Worker, Obergrenzen,
+  `WORKER_MAX_UPTIME`, `VALIDATE_URL` ohne Zugangsdaten, ob der
+  Demo-Zugriffsschutz aktiv ist.
+
+```bash
+curl -H "Authorization: Bearer $HEALTH_TOKEN" https://import.example.org/api/health
+curl "https://import.example.org/api/health?token=$HEALTH_TOKEN"
+```
+
+Der Kopf ist vorzuziehen: Anfrageparameter landen in Zugriffslogs von
+Reverse-Proxy und Browser. Ein falsches Token ergibt 401, ohne `HEALTH_TOKEN`
+gibt es nur die oeffentliche Stufe. Inhalte aus Importen oder Konten stehen in
+keiner der beiden Stufen.
+
+`/metrics` im Prometheus-Format ist bewusst nicht gebaut; die Fragen dazu in
+#42 blieben offen.
 
 ## Zwischenspeicherung
 

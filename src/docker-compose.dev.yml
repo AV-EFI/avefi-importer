@@ -46,6 +46,8 @@ services:
       - AUTHORITY_ENABLED=${AUTHORITY_ENABLED:-0}
       - AUTHORITY_LIMIT=${AUTHORITY_LIMIT:-500}
       - AUTHORITY_USER_AGENT=${AUTHORITY_USER_AGENT:-}
+      # GET /api/health (#42): Token fuer die Detailstufe. Leer heisst: nur Zustaende.
+      - HEALTH_TOKEN=${HEALTH_TOKEN:-}
     # Ohne Reverse Proxy stehen die Marken auf false und richten nichts an;
     # Traefik liest sie dann gar nicht erst.
     labels:

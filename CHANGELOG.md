@@ -30,6 +30,41 @@ GitHub weiter.
 
 ---
 
+## 2026-12-18 — Gesundheitsendpunkt `GET /api/health` (#42, aus eigenem Antrieb)
+
+Anlass waren #38 und #39: Einmal erreichte der Worker den Prüfdienst nicht,
+einmal kam er nicht ins Netz zu lobid, VIAF und Wikidata. Beides war von außen
+kaum zu sehen, weil Weboberfläche und Worker keinen Gesundheitsendpunkt hatten.
+Die Fragen in #42 an den Betrieb blieben offen; gebaut ist deshalb die schmale
+Fassung ohne `/metrics`.
+
+* **`GET /api/health`** ohne Anmeldung, auch am Demo-Zugriffsschutz vorbei.
+  Öffentlich nur Zustände: `status`, `db`, `pruefdienst`, `worker.status`,
+  `worker.letzteMeldung`, `normdaten`. Keine Versionen, Adressen oder Fehlertexte.
+* **Detailstufe** mit `HEALTH_TOKEN` (`Authorization: Bearer …` oder `?token=…`,
+  Vergleich mit fester Laufzeit): Versionen, Worker im Detail, Warteschlange,
+  Konfiguration ohne Zugangsdaten. Ein falsches Token ergibt 401.
+* **Lebenszeichen des Workers** in der neuen Tabelle `worker_status`: alle 30 s,
+  dazu alle 5 Minuten die Erreichbarkeit von Prüfdienst und, bei
+  `AUTHORITY_ENABLED`, GND, VIAF und Wikidata aus Sicht des Workers. Wechsel
+  stehen im Log.
+* **HTTP 503**, wenn Datenbank, Prüfdienst oder Worker (letzte Meldung älter als
+  120 s) ausfallen. Fehlen nur Normdatenquellen: 200 mit `eingeschraenkt`.
+* `APP_COMMIT` als Bauargument in beiden Abbildern, damit die Detailstufe den
+  Commit nennen kann.
+
+Doku: `docs/deployment.md`, Abschnitt „Gesundheitsendpunkt“.
+
+### Geprüft
+
+* 32 neue Tests in `tests/betrieb/gesundheit.test.ts`, alle Tests grün,
+  `nuxt typecheck` und `nuxt build` ohne Fehler.
+* Auf der Testinstanz: Prüfdienst angehalten → 503 mit `pruefdienst: "fehler"`;
+  Worker angehalten → nach 120 s 503 mit `worker: "fehler"`; beides wieder
+  gestartet → 200. Falsches Token → 401.
+
+---
+
 ## 2026-12-16 — Berichtsvertrag 2.0 mit Schema 3.0 (aus eigenem Antrieb)
 
 `av-efi-schema` 0.8.0 bringt Schemafassung 3.0 und den Berichtsvertrag 2.0. Der
