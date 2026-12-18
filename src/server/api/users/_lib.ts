@@ -39,7 +39,7 @@ export interface UserWithInstitution extends UserRow {
 export async function listUsers(sql: Sql): Promise<UserWithInstitution[]> {
   return sql<UserWithInstitution[]>`
     SELECT u.id, u.institution_id, u.email, u.name, u.is_admin, u.active,
-           u.created_at, u.last_login_at, i.name AS institution_name
+           u.created_at, u.last_login_at, u.must_change_password, i.name AS institution_name
       FROM users u
       LEFT JOIN institutions i ON i.id = u.institution_id
      ORDER BY lower(u.email)`
@@ -48,7 +48,7 @@ export async function listUsers(sql: Sql): Promise<UserWithInstitution[]> {
 export async function findUser(sql: Sql, id: number): Promise<UserWithInstitution | null> {
   const rows = await sql<UserWithInstitution[]>`
     SELECT u.id, u.institution_id, u.email, u.name, u.is_admin, u.active,
-           u.created_at, u.last_login_at, i.name AS institution_name
+           u.created_at, u.last_login_at, u.must_change_password, i.name AS institution_name
       FROM users u
       LEFT JOIN institutions i ON i.id = u.institution_id
      WHERE u.id = ${id}`

@@ -606,6 +606,8 @@ export interface UserRow {
   active: boolean
   created_at: string
   last_login_at: string | null
+  /** Beim naechsten Anmelden muss das Passwort gewechselt werden (#22). */
+  must_change_password: boolean
 }
 
 export interface InstitutionRow {

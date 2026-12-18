@@ -54,4 +54,21 @@ export function useApi(): (path: string) => string {
  */
 export function apiFetch<T = unknown>(url: string, opts?: FetchOptions<'json'>): Promise<T> {
   return ($fetch as unknown as (u: string, o?: FetchOptions<'json'>) => Promise<T>)(url, opts)
+    .catch((e: unknown) => {
+      // Hat eine Administratorin waehrend der Sitzung „Passwort aendern“
+      // verlangt (#22), sperrt der Server ab dem naechsten Aufruf. Dann gleich
+      // zur Seite, die weiterhilft, statt eine Fehlermeldung zu zeigen.
+      // Neu laden statt navigateTo(): Nach einem await fehlt hier der
+      // Nuxt-Kontext (siehe oben), und das Neuladen holt auch das Konto frisch.
+      if (passwortPflicht(e) && import.meta.client && window.location.pathname !== '/passwort-festlegen') {
+        window.location.assign('/passwort-festlegen')
+      }
+      throw e
+    })
+}
+
+/** Antwortet der Server, dass erst das Passwort gewechselt werden muss? */
+export function passwortPflicht(e: unknown): boolean {
+  const data = (e as { data?: { data?: { code?: unknown }; code?: unknown } } | null)?.data
+  return data?.data?.code === 'password_change_required' || data?.code === 'password_change_required'
 }

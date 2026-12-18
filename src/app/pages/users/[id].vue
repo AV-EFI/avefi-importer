@@ -25,13 +25,14 @@ const minLength = computed(() => data.value?.minPasswordLength ?? 12)
 
 useHead({ title: () => (user.value ? `${user.value.email} · ${t('admin.users.crumb')}` : t('admin.users.crumb')) })
 
-const form = reactive({ name: '', institutionId: '', isAdmin: false, active: true })
+const form = reactive({ name: '', institutionId: '', isAdmin: false, active: true, mustChangePassword: false })
 watch(data, (d) => {
   if (d == null) return
   form.name = d.user.name
   form.institutionId = d.user.institution_id === null ? '' : String(d.user.institution_id)
   form.isAdmin = d.user.is_admin
   form.active = d.user.active
+  form.mustChangePassword = d.user.must_change_password
 }, { immediate: true })
 
 const saving = ref(false)
@@ -48,7 +49,9 @@ async function save() {
       name: form.name,
       institutionId: form.institutionId === '' ? null : Number(form.institutionId),
       isAdmin: form.isAdmin,
-      active: form.active
+      active: form.active,
+      // Nur mitschicken, wenn es fremd ist: Das eigene Konto darf es nicht (#22).
+      ...(isSelf.value ? {} : { mustChangePassword: form.mustChangePassword })
     })
     message.value = t('admin.users.detail.saved')
     await refresh()
@@ -137,6 +140,11 @@ async function reset() {
           <label class="checkline">
             <input v-model="form.active" type="checkbox" :disabled="isSelf"> {{ t('admin.users.detail.active') }}
           </label>
+          <label class="checkline">
+            <input v-model="form.mustChangePassword" type="checkbox" :disabled="isSelf"
+                   aria-describedby="u-mcp-note"> {{ t('admin.users.detail.mustChangePassword') }}
+          </label>
+          <span id="u-mcp-note" class="note" style="margin-top:-6px">{{ t('admin.users.detail.mustChangePasswordNote') }}</span>
           <p v-if="isSelf" class="note" style="margin:0">{{ t('admin.users.detail.selfNote') }}</p>
           <p class="note" style="margin:0">
             {{ t('admin.users.detail.created', { when: zeit(user.created_at) }) }} ·

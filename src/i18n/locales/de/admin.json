@@ -107,7 +107,8 @@
         "delete": "Löschen",
         "deleteLabel": "Konto „{email}“ löschen",
         "none": "–",
-        "never": "nie"
+        "never": "nie",
+        "mustChangePassword": "Passwort ändern"
       },
       "detail": {
         "heading": "Konto bearbeiten",
@@ -131,7 +132,9 @@
         "reset": "Passwort zurücksetzen",
         "resetting": "Wird gesetzt …",
         "created": "Angelegt am {when}",
-        "lastLogin": "Letzte Anmeldung {when}"
+        "lastLogin": "Letzte Anmeldung {when}",
+        "mustChangePassword": "Beim nächsten Anmelden Passwort ändern",
+        "mustChangePasswordNote": "Das Konto kommt erst nach einem eigenen Passwort weiter. Wird automatisch gesetzt, wenn hier ein Passwort neu gesetzt wird."
       },
       "otp": {
         "heading": "Einmalpasswort für {email}",
@@ -258,7 +261,10 @@
       "unauthorized": "Die Sitzung ist abgelaufen. Bitte erneut anmelden.",
       "forbidden": "Für diesen Schritt fehlt die Berechtigung.",
       "network": "Der Server war nicht erreichbar. Bitte den Vorgang wiederholen.",
-      "unexpected": "Unerwarteter Fehler ({status}). Bitte den Vorgang wiederholen."
+      "unexpected": "Unerwarteter Fehler ({status}). Bitte den Vorgang wiederholen.",
+      "password_change_required": "Bitte zuerst ein eigenes Passwort festlegen.",
+      "password_known": "Dieses Passwort steht in der Dokumentation oder in einer Beispielkonfiguration. Bitte ein anderes wählen.",
+      "user_self_force_password": "Das eigene Passwort wird im Profil geändert, nicht über die Kontenverwaltung."
     }
   }
 }

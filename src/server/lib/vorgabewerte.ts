@@ -54,6 +54,19 @@ export const VORGABE_PASSWOERTER = [
   'changeme', 'change-me', 'geheim', 'passwort', 'password', 'admin', 'avefi', 'test1234'
 ]
 
+/**
+ * Ist das ein Passwort aus Dokumentation oder Beispielkonfiguration?
+ *
+ * Bei der Anmeldung liegt das Passwort einmal im Klartext vor; nur dort laesst
+ * es sich pruefen, ohne Hashes durchzuprobieren. Trifft es zu, muss das Konto
+ * sein Passwort wechseln (#22). Gross-/Kleinschreibung zaehlt nicht:
+ * „Changeme“ ist genauso bekannt.
+ */
+export function istBekanntesPasswort(passwort: string): boolean {
+  const p = passwort.trim().toLowerCase()
+  return VORGABE_PASSWOERTER.some((v) => v.toLowerCase() === p)
+}
+
 export type Schwere = 'abbruch' | 'warnung'
 
 export interface Befund {

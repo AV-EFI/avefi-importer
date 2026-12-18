@@ -30,7 +30,9 @@ export default defineEventHandler(async (event) => {
   const generated = wanted === ''
   const password = generated ? generatePassword() : checkPassword(wanted)
 
-  await sql`UPDATE users SET password_hash = ${await hashPassword(password)} WHERE id = ${id}`
+  // Die Administratorin kennt das neue Passwort; das Konto wechselt es beim
+  // naechsten Anmelden (#22).
+  await sql`UPDATE users SET password_hash = ${await hashPassword(password)}, must_change_password = true WHERE id = ${id}`
 
   return { ok: true, email: user.email, oneTimePassword: password, generated }
 })

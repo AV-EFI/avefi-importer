@@ -166,6 +166,13 @@ genannt hat (siehe „Doppelte Signaturen" in der README).
 2. Das eigene Konto sperren oder entmachten wollen. Erwartung: geht nicht.
 3. Ein Konto loeschen, das Importe angelegt hat. Erwartung: Die Importe bleiben.
 4. Eigenes Passwort aendern. Erwartung: Das alte wird verlangt.
+5. Mit dem Einmalpasswort aus Schritt 1 anmelden. Erwartung: Es geht direkt
+   auf „Passwort festlegen“; jede andere Seite fuehrt dorthin zurueck. Nach dem
+   Wechsel geht es zur urspruenglich aufgerufenen Seite weiter (#22).
+6. In der Kontenverwaltung bei einem fremden Konto „Beim naechsten Anmelden
+   Passwort aendern“ setzen. Erwartung: In der Liste steht „Passwort aendern“,
+   und das Konto landet beim naechsten Seitenwechsel auf „Passwort festlegen“.
+   Beim eigenen Konto ist der Haken gesperrt.
 
 ## 10. Trennung der Institutionen
 

@@ -3,7 +3,8 @@
  *
  * Ohne mitgegebenes Passwort erzeugt der Server ein Einmalpasswort und gibt es
  * genau einmal zurueck. Es wird nicht protokolliert und ist danach nur noch als
- * Hash vorhanden.
+ * Hash vorhanden. Das neue Konto muss es beim ersten Anmelden wechseln (#22),
+ * auch ein von der Administratorin gewaehltes: Sie kennt es.
  */
 import { z } from 'zod'
 import { db } from '../../db'
@@ -40,8 +41,8 @@ export default defineEventHandler(async (event) => {
 
   const hash = await hashPassword(password)
   const rows = await sql<Array<{ id: number }>>`
-    INSERT INTO users (email, name, password_hash, institution_id, is_admin, active)
-    VALUES (${email}, ${name}, ${hash}, ${institutionId}, ${parsed.data.isAdmin}, true)
+    INSERT INTO users (email, name, password_hash, institution_id, is_admin, active, must_change_password)
+    VALUES (${email}, ${name}, ${hash}, ${institutionId}, ${parsed.data.isAdmin}, true, true)
     RETURNING id`
   const id = rows[0]?.id
   if (id === undefined) throw fail(500, 'user_create_failed', {}, 'Konto konnte nicht angelegt werden.')
