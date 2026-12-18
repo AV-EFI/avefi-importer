@@ -277,8 +277,14 @@ tbody tr:hover{background:var(--surface-2)}
 
 /* modal (AvefiModal) */
 .ui-modal-overlay{position:fixed;inset:0;background:rgba(20,35,42,.45);display:grid;place-items:center;z-index:200;padding:20px}
+/* Hoechsthoehe und scrollender Koerper (#57): Ohne beides schnitt ein hoher
+   Dialog wie „Mit Muster zerlegen“ unten ab, und der Knopf in der Fusszeile
+   war nur mit verkleinerter Darstellung zu erreichen. Kopf und Fuss bleiben
+   stehen, der Koerper scrollt; auch bei Browser-Zoom (WCAG 1.4.10). */
 .ui-modal-box{width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:14px;
-  box-shadow:var(--shadow);overflow:hidden}
+  box-shadow:var(--shadow);overflow:hidden;max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);
+  display:flex;flex-direction:column}
+.ui-modal-head,.ui-modal-foot{flex-shrink:0}
 .ui-modal-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border)}
 .ui-modal-head h3{font-size:15px;flex:1}
 /* Der Schliessknopf trug --muted. Auf einem 20-Pixel-Zeichen ohne Flaeche
@@ -286,7 +292,7 @@ tbody tr:hover{background:var(--surface-2)}
    Dialog schliesst, soll ohnehin zu finden sein. */
 .ui-modal-x{border:0;background:none;font-size:20px;line-height:1;color:var(--ink);cursor:pointer;padding:0 4px}
 .ui-modal-x:hover{color:var(--danger)}
-.ui-modal-body{padding:16px;font-size:14px;color:var(--ink);line-height:1.55}
+.ui-modal-body{padding:16px;font-size:14px;color:var(--ink);line-height:1.55;overflow-y:auto;min-height:0;flex:1 1 auto}
 .ui-modal-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
 
 /* delete import */
