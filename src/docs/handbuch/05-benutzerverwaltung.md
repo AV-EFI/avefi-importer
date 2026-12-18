@@ -15,13 +15,21 @@ Administrator-Rolle. Das Passwort ist wahlweise:
 
 Doppelte E-Mail-Adressen werden abgelehnt.
 
+Das neue Konto muss sein Passwort **beim ersten Anmelden ändern**, gleich ob es erzeugt
+oder selbst vergeben war: Außer der Person kennt es ja noch jemand.
+
 ## Konto bearbeiten
 
 **„Bearbeiten"** öffnet die Detailseite:
 
 - **Stammdaten**: Name, Institution, Administrator-Rolle, Aktiv-Status (Login erlaubt).
+- **Beim nächsten Anmelden Passwort ändern**: Ist der Haken gesetzt, landet das Konto
+  nach der Anmeldung zuerst auf „Passwort festlegen“ und kommt erst nach einem eigenen
+  Passwort weiter. In der Liste steht dann „Passwort ändern“. Beim eigenen Konto ist
+  der Haken gesperrt; das eigene Passwort ändert man im Profil.
 - **Passwort zurücksetzen**: neues Passwort setzen (mindestens 12 Zeichen) oder eines
-  erzeugen lassen.
+  erzeugen lassen. Danach gilt dasselbe wie beim Anlegen: Beim nächsten Anmelden muss
+  es gewechselt werden.
 
 ## Sperren / Entsperren / Löschen
 
@@ -58,6 +66,12 @@ Importe und Zuordnungsprofile an ihr hängen.
 
 Arbeitet eine Institution nicht mehr mit, **sperrst du ihre Konten**. Archivieren gibt
 es nicht.
+
+## Passwörter aus der Dokumentation
+
+Meldet sich jemand mit einem Passwort an, das in der Dokumentation oder in einer
+Beispielkonfiguration steht (etwa `changeme`), geht es ebenfalls erst nach einem
+Wechsel weiter. Ein solches Passwort lässt sich auch nicht als neues wählen.
 
 > Passwörter werden mit **Argon2id** gehasht gespeichert; im Klartext existieren sie
 > nur bei der Eingabe. In der Datenbank (Adminer) ist nur der Hash sichtbar.

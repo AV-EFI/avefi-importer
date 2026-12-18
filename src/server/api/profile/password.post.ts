@@ -10,6 +10,7 @@ import { z } from 'zod'
 import { db } from '../../db'
 import { hashPassword, verifyPassword, type UserWithHash } from '../../lib/users'
 import { requireUser } from '../../utils/session'
+import { istBekanntesPasswort } from '../../lib/vorgabewerte'
 import { fail, noStore } from '../imports/_lib'
 import { MIN_PASSWORD_LENGTH } from '../users/_lib'
 
@@ -21,7 +22,7 @@ const Body = z.object({
 
 export default defineEventHandler(async (event) => {
   noStore(event)
-  const user = await requireUser(event)
+  const user = await requireUser(event, { trotzPasswortpflicht: true })
 
   const parsed = Body.safeParse(await readBody(event))
   if (!parsed.success) throw fail(400, 'profile_body_invalid', {}, 'Eingabe unvollstaendig.')
@@ -44,7 +45,14 @@ export default defineEventHandler(async (event) => {
   if (next === current) {
     throw fail(400, 'password_unchanged', {}, 'Das neue Passwort ist das alte.')
   }
+  // Sonst waere die Pflicht aus #22 mit „changeme“ → „changeme“ in anderer
+  // Schreibweise erfuellt, und beim naechsten Anmelden kaeme sie wieder.
+  if (istBekanntesPasswort(next)) {
+    throw fail(400, 'password_known', {}, 'Dieses Passwort steht in der Dokumentation.')
+  }
 
-  await sql`UPDATE users SET password_hash = ${await hashPassword(next)} WHERE id = ${user.id}`
+  await sql`
+    UPDATE users SET password_hash = ${await hashPassword(next)}, must_change_password = false
+     WHERE id = ${user.id}`
   return { ok: true }
 })

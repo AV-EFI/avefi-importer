@@ -30,6 +30,45 @@ GitHub weiter.
 
 ---
 
+## 2026-12-19 — Passwort beim nächsten Anmelden wechseln (#22, Vorschlag von Andreas)
+
+#22 lag seit September als „nachgelagert“. Andreas hat am 18.12. vorgeschlagen,
+es jetzt zu bauen, auch mit einem Haken für Administratorinnen.
+
+* **Kennzeichen** `users.must_change_password`. Gesetzt wird es:
+  * beim Seed (das Passwort stand auf der Konsole),
+  * wenn eine Administratorin ein Konto anlegt oder ein Passwort neu setzt, ob
+    erzeugt oder selbst gewählt,
+  * per Haken „Beim nächsten Anmelden Passwort ändern“ in der Kontenverwaltung
+    (nicht für das eigene Konto),
+  * bei einer Anmeldung mit einem Passwort aus der Dokumentation (`changeme` …).
+    Die Startprüfung aus #19 hat bisher nur gewarnt.
+* **Sperre im Server:** Solange das Kennzeichen gesetzt ist, antwortet jeder
+  Endpunkt außer Anmelden, Abmelden, `me`, Profil lesen und Passwort ändern mit
+  403 `password_change_required`.
+* **Oberfläche:** Die Seite `/passwort-festlegen` ohne Hauptnavigation, mit
+  Abmelden als Ausweg. Nach dem Wechsel geht es zur ursprünglich aufgerufenen
+  Seite weiter. Setzt eine Administratorin das Kennzeichen während einer
+  laufenden Sitzung, führt der nächste Aufruf dorthin.
+* Ein Passwort aus der Dokumentation wird als neues Passwort abgelehnt.
+* Keine Ablaufdaten, keine erzwungene Rotation, wie in #22 abgegrenzt.
+
+Für die Testinstanz heißt das: Wer sich mit einem Passwort aus der Dokumentation
+anmeldet, wird jetzt einmal zum Wechsel aufgefordert.
+
+### Geprüft
+
+* `tests/betrieb/passwortpflicht.test.ts`, alle Tests grün, `nuxt typecheck` sauber.
+* Ablauf auf der Testinstanz mit Wegwerfkonten, über die API: Seed-Konto
+  gesperrt, Profil lesbar, falsches altes Passwort abgelehnt, Wechsel frei.
+  Dazu angelegtes Konto, Haken setzen und löschen, eigenes Konto abgelehnt,
+  neu gesetztes Passwort und Doku-Passwort.
+* Im Browser, englische Oberfläche: Ein direkt aufgerufener Pfad führt auf
+  „Please set your own password now“. Nach dem Wechsel geht es zum Pfad weiter,
+  ohne Pflicht leitet die Seite auf die Startseite.
+
+---
+
 ## 2026-12-16 — Berichtsvertrag 2.0 mit Schema 3.0 (aus eigenem Antrieb)
 
 `av-efi-schema` 0.8.0 bringt Schemafassung 3.0 und den Berichtsvertrag 2.0. Der

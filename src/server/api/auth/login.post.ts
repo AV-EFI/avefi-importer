@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { db } from '../../db'
 import { session } from '../../utils/session'
 import { verifyPassword, dummyVerify, type UserWithHash } from '../../lib/users'
+import { istBekanntesPasswort } from '../../lib/vorgabewerte'
 
 const Body = z.object({ email: z.string().min(1), password: z.string().min(1) })
 
@@ -26,7 +27,15 @@ export default defineEventHandler(async (event) => {
   const s = await session(event)
   await s.clear()
   await s.update({ userId: user.id })
-  await sql`UPDATE users SET last_login_at = now() WHERE id = ${user.id}`
+  // Mit einem Passwort aus der Dokumentation (changeme …) geht es erst nach
+  // einem Wechsel weiter (#22). Die Startpruefung aus #19 warnt nur.
+  const mustChange = user.must_change_password || istBekanntesPasswort(password)
+  await sql`
+    UPDATE users SET last_login_at = now(), must_change_password = ${mustChange}
+     WHERE id = ${user.id}`
 
-  return { ok: true, user: { id: user.id, email: user.email, name: user.name, is_admin: user.is_admin } }
+  return {
+    ok: true,
+    user: { id: user.id, email: user.email, name: user.name, is_admin: user.is_admin, must_change_password: mustChange }
+  }
 })

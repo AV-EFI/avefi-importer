@@ -39,13 +39,14 @@ try {
     console.log(`[seed] Konto ${email} besteht bereits (#${existing[0].id}). Unveraendert.`)
     console.log('[seed] Zum Ueberschreiben SEED_FORCE=1 setzen.')
   } else if (existing[0]) {
-    await sql`UPDATE users SET password_hash = ${hash}, active = true, institution_id = ${inst.id} WHERE id = ${existing[0].id}`
+    // Das Passwort stand auf der Konsole: beim ersten Anmelden wechseln (#22).
+    await sql`UPDATE users SET password_hash = ${hash}, active = true, institution_id = ${inst.id}, must_change_password = true WHERE id = ${existing[0].id}`
     console.log(`[seed] Konto ${email} (#${existing[0].id}) zurueckgesetzt.`)
     if (generated) console.log(`[seed] Passwort: ${password}`)
   } else {
     const [u] = await sql<{ id: number }[]>`
-      INSERT INTO users (institution_id, email, password_hash, name, is_admin, active)
-      VALUES (${inst.id}, ${email}, ${hash}, 'Administrator', true, true) RETURNING id`
+      INSERT INTO users (institution_id, email, password_hash, name, is_admin, active, must_change_password)
+      VALUES (${inst.id}, ${email}, ${hash}, 'Administrator', true, true, true) RETURNING id`
     console.log(`[seed] Konto angelegt: ${email} (#${u!.id}), Institution „${institution}" (#${inst.id}).`)
     console.log(`[seed] Passwort: ${password}`)
   }

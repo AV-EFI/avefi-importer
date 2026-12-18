@@ -8,7 +8,8 @@ import { MIN_PASSWORD_LENGTH } from '../users/_lib'
 
 export default defineEventHandler(async (event) => {
   noStore(event)
-  const user = await requireUser(event)
+  // Die Seite /passwort-festlegen liest hieraus die Mindestlaenge (#22).
+  const user = await requireUser(event, { trotzPasswortpflicht: true })
   const sql = db()
   const rows = await sql<Array<{ name: string | null }>>`
     SELECT name FROM institutions WHERE id = ${user.institution_id ?? -1}`

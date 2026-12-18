@@ -25,14 +25,39 @@ export async function currentUser(event: H3Event): Promise<UserRow | null> {
   if (!id) return null
   const sql = db()
   const rows = await sql<UserRow[]>`
-    SELECT id, institution_id, email, name, is_admin, active, created_at, last_login_at
+    SELECT id, institution_id, email, name, is_admin, active, created_at, last_login_at, must_change_password
       FROM users WHERE id = ${id} AND active = true`
   return rows[0] ?? null
 }
 
-export async function requireUser(event: H3Event): Promise<UserRow> {
+export interface RequireOptions {
+  /**
+   * Auch bei gesetztem `must_change_password` durchlassen. Nur fuer die
+   * Endpunkte, die der Passwortwechsel selbst braucht: das eigene Profil lesen
+   * und das Passwort aendern. Abmelden und `/auth/me` fragen ohnehin nicht hier.
+   */
+  trotzPasswortpflicht?: boolean
+}
+
+/**
+ * Angemeldetes Konto oder 401.
+ *
+ * Muss das Konto sein Passwort wechseln (#22), antwortet jeder andere
+ * Endpunkt mit 403 `password_change_required`. Die Oberflaeche leitet dann auf
+ * /passwort-festlegen um. Die Sperre liegt hier und nicht nur im Browser,
+ * damit sie sich weder mit einem direkten API-Aufruf noch mit einer offenen
+ * Seite umgehen laesst.
+ */
+export async function requireUser(event: H3Event, options: RequireOptions = {}): Promise<UserRow> {
   const u = await currentUser(event)
   if (!u) throw createError({ statusCode: 401, statusMessage: 'Nicht angemeldet.' })
+  if (u.must_change_password && options.trotzPasswortpflicht !== true) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: 'Passwort muss geaendert werden.',
+      data: { code: 'password_change_required' }
+    })
+  }
   return u
 }
 

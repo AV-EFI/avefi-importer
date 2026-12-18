@@ -198,6 +198,7 @@ async function remove(user: UserWithInstitution) {
               <td>
                 <span v-if="u.active" class="badge b-ok"><span class="bd"></span>{{ t('admin.users.table.active') }}</span>
                 <span v-else class="badge b-danger"><span class="bd"></span>{{ t('admin.users.table.locked') }}</span>
+                <span v-if="u.must_change_password" class="badge b-warn" style="margin-left:4px">{{ t('admin.users.table.mustChangePassword') }}</span>
               </td>
               <td class="dim small">{{ u.institution_name ?? t('admin.users.table.none') }}</td>
               <td class="dim small tnum">

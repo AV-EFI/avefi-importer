@@ -107,7 +107,8 @@
         "delete": "Delete",
         "deleteLabel": "Delete account “{email}”",
         "none": "–",
-        "never": "never"
+        "never": "never",
+        "mustChangePassword": "Change password"
       },
       "detail": {
         "heading": "Edit account",
@@ -131,7 +132,9 @@
         "reset": "Reset password",
         "resetting": "Setting …",
         "created": "Created on {when}",
-        "lastLogin": "Last sign-in {when}"
+        "lastLogin": "Last sign-in {when}",
+        "mustChangePassword": "Change password at next sign-in",
+        "mustChangePasswordNote": "The account cannot continue until it has set its own password. Set automatically when a password is reset here."
       },
       "otp": {
         "heading": "One-time password for {email}",
@@ -258,7 +261,10 @@
       "unauthorized": "The session has expired. Please sign in again.",
       "forbidden": "You do not have permission for this step.",
       "network": "The server could not be reached. Please repeat the action.",
-      "unexpected": "Unexpected error ({status}). Please repeat the action."
+      "unexpected": "Unexpected error ({status}). Please repeat the action.",
+      "password_change_required": "Please set your own password first.",
+      "password_known": "This password appears in the documentation or in an example configuration. Please choose another one.",
+      "user_self_force_password": "You change your own password in your profile, not in user management."
     }
   }
 }

@@ -21,7 +21,8 @@ docker compose -f docker-compose.dev.yml exec web npm run seed
 ```
 
 `seed` legt Institution und Verwaltungskonto an und gibt das Passwort einmalig
-aus. Mit `SEED_PASSWORD` lässt es sich vorgeben.
+aus. Mit `SEED_PASSWORD` lässt es sich vorgeben. Beim ersten Anmelden muss das
+Konto dieses Passwort durch ein eigenes ersetzen.
 
 Die Abhängigkeiten kommen aus dem Abbild, nicht aus dem Arbeitsverzeichnis.
 Nach einer Änderung an `package-lock.json` deshalb mit

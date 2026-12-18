@@ -23,6 +23,12 @@ CREATE TABLE IF NOT EXISTS users (
     last_login_at   TIMESTAMPTZ
 );
 
+-- Passwort beim naechsten Anmelden wechseln (#22). Gesetzt vom Seed, wenn eine
+-- Administratorin ein Konto anlegt oder ein Passwort neu setzt, per Knopf in
+-- der Kontenverwaltung und bei einer Anmeldung mit einem Passwort aus der
+-- Dokumentation (changeme …). Geloescht beim eigenen Wechsel.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT false;
+
 CREATE TABLE IF NOT EXISTS format_profiles (
     id            SERIAL PRIMARY KEY,
     converter_key TEXT NOT NULL UNIQUE,   -- muss zur hardcoded FingerprintRegistry passen

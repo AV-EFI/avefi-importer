@@ -190,6 +190,16 @@ Endpunkte fuer Administratorinnen mit 403. Zugriff ist auf die eigene
 Institution beschraenkt; ein Import einer fremden Institution ist nicht
 erreichbar.
 
+Muss ein Konto sein Passwort wechseln (`users.must_change_password`, #22),
+antworten alle Endpunkte mit 403 und `data.code = "password_change_required"`.
+Ausgenommen sind nur `/api/auth/*`, `GET /api/profile` und
+`POST /api/profile/password`. Die Oberflaeche leitet auf `/passwort-festlegen`
+um. Gesetzt wird das Kennzeichen beim Seed, wenn eine Administratorin ein Konto
+anlegt oder ein Passwort neu setzt, per Haken in der Kontenverwaltung und bei
+einer Anmeldung mit einem Passwort aus der Dokumentation (`VORGABE_PASSWOERTER`
+in `server/lib/vorgabewerte.ts`). Geloescht wird es nur durch den eigenen
+Wechsel. Ablaufdaten und erzwungene Rotation gibt es bewusst nicht.
+
 ### Anmeldung
 
 | Methode | Pfad | Zweck |
@@ -279,13 +289,13 @@ erreichbar.
 |---|---|---|
 | GET | `/api/profile` | Eigenes Konto. |
 | PATCH | `/api/profile` | Eigenen Anzeigenamen aendern. Die Adresse bleibt, sie ist die Anmeldung. |
-| POST | `/api/profile/password` | Eigenes Passwort aendern; das alte wird verlangt. |
+| POST | `/api/profile/password` | Eigenes Passwort aendern; das alte wird verlangt. Loescht `must_change_password`; ein Passwort aus der Dokumentation wird abgelehnt. |
 | GET | `/api/users` | Konten und Institutionen (nur Administratorinnen). |
-| POST | `/api/users` | Konto anlegen. Ohne mitgegebenes Passwort entsteht ein Einmalpasswort. |
+| POST | `/api/users` | Konto anlegen. Ohne mitgegebenes Passwort entsteht ein Einmalpasswort. Das Konto muss es beim ersten Anmelden wechseln. |
 | GET | `/api/users/:id` | Ein Konto. |
-| PATCH | `/api/users/:id` | Stammdaten. Das eigene Konto laesst sich weder entmachten noch sperren. |
+| PATCH | `/api/users/:id` | Stammdaten, dazu `mustChangePassword`. Das eigene Konto laesst sich weder entmachten noch sperren noch zum Passwortwechsel zwingen. |
 | DELETE | `/api/users/:id` | Konto loeschen. Importe bleiben bestehen. |
-| POST | `/api/users/:id/password` | Passwort neu setzen; das Einmalpasswort erscheint genau einmal in der Antwort. |
+| POST | `/api/users/:id/password` | Passwort neu setzen; das Einmalpasswort erscheint genau einmal in der Antwort. Setzt `must_change_password`. |
 
 Dateien mit fuehrendem Unterstrich (`_lib.ts`, `_run.ts`, `_source.ts`,
 `_upload.ts`, `_record.ts`, `_schema.ts`) sind keine Endpunkte. Nitro erzeugt aus
