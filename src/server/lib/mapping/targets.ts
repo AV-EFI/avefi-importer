@@ -426,7 +426,7 @@ export function validateTargetValue(
   if (type.startsWith('enum:')) {
     const values = schema.enum(type.slice(5))
     if (values.length > 0 && !values.includes(v)) {
-      return [meldung('target.valueNotAllowed', { wert: v, ziel: target.label })]
+      return [meldung('target.valueNotAllowed', { wert: v, ziel: target.label, zielKey: target.key })]
     }
     return []
   }
@@ -436,7 +436,7 @@ export function validateTargetValue(
     if (k.ok) return []
     return k.grund === 'mehrdeutig'
       ? [meldung('target.formatAmbiguous', { wert: v, klassen: k.klassen.join(', ') })]
-      : [meldung('target.valueNotAllowed', { wert: v, ziel: target.label })]
+      : [meldung('target.valueNotAllowed', { wert: v, ziel: target.label, zielKey: target.key })]
   }
 
   if (type.startsWith('id:')) {
@@ -449,7 +449,7 @@ export function validateTargetValue(
         re = null
       }
       if (re !== null && !re.test(v)) {
-        return [meldung('target.identifierPattern', { wert: v, ziel: target.label })]
+        return [meldung('target.identifierPattern', { wert: v, ziel: target.label, zielKey: target.key })]
       }
     }
     return []

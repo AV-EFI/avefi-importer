@@ -604,7 +604,7 @@ export function bracketTitleChecks(
           code: 'data.bracketTitleStrip',
           sourceField: col,
           targetField: key,
-          params: { n: geklammert, von: gefuellt.length, label: target.label },
+          params: { n: geklammert, von: gefuellt.length, label: target.label, zielKey: key },
           message: `${geklammert} von ${gefuellt.length} betrachteten Werten stehen in eckigen Klammern. `
             + `Am Archivtitel sind die Klammern die Kennzeichnung der Quelldatei, nicht Teil des Namens. `
             + '"Klammern abschneiden" nimmt sie heraus; Werte ohne Klammern bleiben, wie sie sind.',
@@ -659,7 +659,7 @@ export function bracketTitleChecks(
         code,
         sourceField: col,
         targetField: key,
-        params: { n: geklammert, von: gefuellt.length, label: target.label, typ: target.writer.titleType },
+        params: { n: geklammert, von: gefuellt.length, label: target.label, zielKey: key, typ: target.writer.titleType },
         message: alle
           ? `Alle betrachteten Werte stehen in eckigen Klammern. In vielen Katalogen heisst das: `
             + `vom Archiv vergebener Titel. Als "${target.label}" bekommen sie den Typ `

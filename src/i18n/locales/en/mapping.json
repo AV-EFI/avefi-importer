@@ -657,7 +657,8 @@
         "title": {
           "primary": "Preferred title of the work.",
           "alternative": "Secondary, distribution or sub-title.",
-          "series": "Title of the series the work belongs to."
+          "series": "Title of the series the work belongs to.",
+          "supplied": "Title supplied by the archive for a film that has none of its own."
         },
         "type": "Monographic, collection, serial or analytic.",
         "variant_type": "Kind of variant, e.g. abridged or colourized.",
@@ -700,7 +701,8 @@
       },
       "manifestation": {
         "title": {
-          "primary": "Title of this manifestation."
+          "primary": "Title of this manifestation.",
+          "supplied": "Title supplied by the archive for a film that has none of its own."
         },
         "publication": {
           "date": "Date of release or first screening."
@@ -713,7 +715,8 @@
       },
       "item": {
         "title": {
-          "primary": "Title of this item."
+          "primary": "Title of this item.",
+          "supplied": "Title supplied by the archive for a film that has none of its own."
         },
         "identifier": {
           "local": "Shelfmark or inventory number of the item.",
@@ -741,6 +744,15 @@
         },
         "manufacture": {
           "date": "When this copy was manufactured."
+        },
+        "format": {
+          "film": "Carrier or file on which the item exists.",
+          "video": "Carrier or file on which the item exists.",
+          "audio": "Carrier or file on which the item exists.",
+          "optical": "Carrier or file on which the item exists.",
+          "digitalfile": "Carrier or file on which the item exists.",
+          "encoding": "Carrier or file on which the item exists.",
+          "any": "Carrier or file, also mixed: film, video, audio, optical disc, file, encoding."
         }
       },
       "work.title.supplied": "Title assigned by the archive for a film that carries none of its own.",
@@ -1015,6 +1027,12 @@
       "transform_riskyRegex": "Step {schritt}: the pattern {muster} repeats a group that already contains a repetition. Values that almost match can take a very long time. Drop the inner or outer repetition, or use a fixed count.",
       "data_patternBalance": "The pattern matches all {zeilen} rows examined.",
       "data_patternGap": "The pattern matches {n} of the {zeilen} rows examined. In {ohne} rows the part stays empty, for example in row {beispiele}."
+    },
+    "checkTyp": {
+      "list": "a list",
+      "number": "a number",
+      "text": "a single value",
+      "any": "anything"
     },
     "versionView": {
       "crumb": "Version {n}",

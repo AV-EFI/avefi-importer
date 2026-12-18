@@ -549,6 +549,8 @@
       "file_invalid_json": "Die Datei ist kein gültiges JSON und konnte nicht gelesen werden.",
       "file_unreadable": "Die Datei konnte nicht gelesen werden. Sie ist möglicherweise nicht UTF-8 kodiert.",
       "identifier_duplicate": "Die Kennung {identifier} ist nicht eindeutig; sie kommt in dieser Lieferung mehrfach vor.",
+      "identifier_duplicate__item": "Die Exemplarkennung „{id}“ steht schon in Zeile {zeile}. Zwei Exemplare mit derselben Kennung bestehen die Schemaprüfung nicht. Entweder meinen die Zeilen dasselbe Exemplar — dann gehört die Werkbildung darauf eingestellt — oder die Spalte taugt nicht als Kennung und sollte einem anderen Ziel zugeordnet werden.",
+      "identifier_duplicate__manifestation": "Die Manifestationskennung „{id}“ steht schon in Zeile {zeile}. Zwei Manifestationen mit derselben Kennung bestehen die Schemaprüfung nicht. Entweder meinen die Zeilen dieselbe Manifestation — dann gehört die Werkbildung darauf eingestellt — oder die Spalte taugt nicht als Kennung und sollte einem anderen Ziel zugeordnet werden.",
       "internal_error": "Bei der Prüfung ist ein interner Fehler aufgetreten. Der Bericht ist insoweit unvollständig.",
       "issuer_placeholder": "Der Datensatz nennt die Platzhalter-Kennung {issuer_id} als Datenlieferant. Sie muss durch die eigene ISIL ersetzt werden.",
       "name_empty": "Eine Person, ein Ort, ein Genre oder ein Schlagwort hat keinen Namen.",

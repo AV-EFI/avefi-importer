@@ -388,7 +388,12 @@ export function chainType(chain: readonly TransformStep[], inputType: ChainType 
     }
     // Eine Zahl darf ueberall dort stehen, wo ein Einzelwert erwartet wird.
     if (meta.in !== 'any' && meta.in !== t && !(meta.in === 'text' && t === 'number')) {
-      errors.push(meldung('transform.typeMismatch', { schritt: i + 1, label: meta.label, erwartet: typeLabel(meta.in), bekommen: typeLabel(t) }))
+      // Beschriftung und Typen deutsch fuer den Rueckfall, dazu die Schluessel,
+      // damit die Oberflaeche den Satz in ihrer Sprache bildet (#10).
+      errors.push(meldung('transform.typeMismatch', {
+        schritt: i + 1, label: meta.label, erwartet: typeLabel(meta.in), bekommen: typeLabel(t),
+        opKey: meta.op, erwartetTyp: meta.in, bekommenTyp: t
+      }))
     }
     // negate und capture zusammen sind widerspruechlich: Was nicht passt, hat
     // keine Klammergruppe, die sich herausloesen liesse.

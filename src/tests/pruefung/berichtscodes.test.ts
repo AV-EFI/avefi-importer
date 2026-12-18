@@ -93,6 +93,12 @@ const LEGACY = new Set([
   'workbook_unreadable'
 ])
 
+/** Varianten fuer Meldungen, die der Importer selbst unter einem Vertragscode erzeugt. */
+const IMPORTER_VARIANTEN: Readonly<Record<string, readonly string[]>> = {
+  identifier_duplicate__item: ['id', 'zeile'],
+  identifier_duplicate__manifestation: ['id', 'zeile']
+}
+
 /** Bausteine, die `useMeldungstext` beim Sammelsatz selbst anhaengt. */
 const SAMMEL = new Set(['beispiele', 'betrifft', 'zeilen'])
 
@@ -140,6 +146,12 @@ describe('Saetze', () => {
         // Den Sammelsatz baut der IssueCollector, nicht der Dienst: Er ersetzt
         // die Kennung durch die Zahl `n` (types.ts, SAMMELSATZ).
         if (key.endsWith('__sammel')) erlaubt.add('n')
+        // Der Importer prueft Kennungen schon beim Lesen der Tabelle selbst
+        // (profileTable.ts) und meldet das unter demselben Code, mit `kind`
+        // item oder manifestation und eigenen Bausteinen. Ohne eigene Variante
+        // griff seit dem Vertrag 1.1 der Satz des Dienstes, und die Kennung
+        // blieb leer: „Die Kennung  ist nicht eindeutig“ (Vorabpruefung #10).
+        if (IMPORTER_VARIANTEN[key] !== undefined) for (const name of IMPORTER_VARIANTEN[key]!) erlaubt.add(name)
         for (const match of satz.matchAll(/\{(\w+)\}/g)) {
           if (!erlaubt.has(match[1]!)) fehler.push(`${key}: {${match[1]}}`)
         }
