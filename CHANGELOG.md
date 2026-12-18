@@ -30,6 +30,26 @@ GitHub weiter.
 
 ---
 
+## 2026-12-19 — Jasper Stratil: Dialog „Mit Muster zerlegen“ ließ sich nicht scrollen (#57)
+
+**Gemeldet** von Jasper Stratil am 18.12.: Der Knopf lag unterhalb des sichtbaren Bereichs, und
+scrollen ging nicht. Er musste die Darstellung verkleinern.
+
+**Ursache:** `.ui-modal-box` hatte `overflow: hidden` und keine Höchsthöhe. Betroffen war jeder
+hohe Dialog, nicht nur dieser.
+
+**Behebung:** Dialoge sind höchstens so hoch wie das Fenster (abzüglich Rand). Kopf und Fußzeile
+bleiben stehen, der Körper scrollt. Das gilt auch bei Browser-Zoom (WCAG 1.4.10).
+
+### Geprüft
+
+* In Chromium bei 1280×600, 800×500 und 375×640: Vorher lag der Knopf 800 bis 900 Pixel
+  unterhalb des Fensters, jetzt liegt er in allen drei Größen im Fenster.
+* Wächter `tests/frontend/dialoge.test.ts`; er verlangt auch, dass jeder Dialog einen scrollenden
+  Körper hat.
+
+---
+
 ## 2026-12-16 — Berichtsvertrag 2.0 mit Schema 3.0 (aus eigenem Antrieb)
 
 `av-efi-schema` 0.8.0 bringt Schemafassung 3.0 und den Berichtsvertrag 2.0. Der
