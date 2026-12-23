@@ -192,15 +192,51 @@ export function zeilenSpannen(zeilen: readonly number[]): string {
 
 function gebuendelt(code: string | undefined): boolean {
   const c = String(code ?? '')
-  return c.startsWith('transform.') || BUENDEL_CODES.has(c)
+  return c.startsWith('transform.') || BUENDEL_CODES.has(c) || JE_WERT.has(c)
 }
+
+/**
+ * Meldungen, die je Spalte UND Wert zusammengefasst werden (Jasper, #70).
+ *
+ * Der Satz nennt den Wert („"DVD 2x" ist kein zulaessiger Wert …"). Steht
+ * derselbe Wert in 200 Zeilen, ist das ein Befund mit 200 Zeilen; ein anderer
+ * Wert bleibt ein eigener. Weil eine Freitextspalte beliebig viele Werte haben
+ * kann, zaehlt jeder neue Wert gegen die Obergrenze.
+ */
+const JE_WERT = new Set(['target.valueNotAllowed', 'target.formatAmbiguous'])
 
 export class IssueCollector {
   private readonly items: ValidationIssue[] = []
   private readonly grouped = new Map<string, { issue: ValidationIssue; count: number; samples: string[] }>()
-  private dropped = 0
 
+  /**
+   * Belegte Plaetze und Weggelassenes, Fehler getrennt vom Rest.
+   *
+   * Eine gemeinsame Grenze liess Warnungen die Fehler verdraengen: Die
+   * Zuordnung meldet zuerst, der Pruefdienst zuletzt. Nach 500 Warnungen fehlte
+   * der Fehler, wegen dem ein Datensatz entfernt wurde, waehrend die
+   * gebuendelte Folgemeldung stehen blieb (Jasper, #70, 18.12.2026).
+   */
+  private readonly belegt = { fehler: 0, sonstige: 0 }
+  private readonly weggelassen = { error: 0, warning: 0, info: 0 }
+
+  /** @param limit Obergrenze fuer Fehler und, davon getrennt, fuer alles andere. */
   constructor(private readonly limit = 500) {}
+
+  /** Einen Platz belegen; `false`, wenn die Meldung wegfaellt. */
+  private platz(severity: ValidationIssue['severity']): boolean {
+    const art = severity === 'error' ? 'fehler' : 'sonstige'
+    if (this.belegt[art] >= this.limit) {
+      this.weggelassen[severity]++
+      return false
+    }
+    this.belegt[art]++
+    return true
+  }
+
+  private get dropped(): number {
+    return this.weggelassen.error + this.weggelassen.warning + this.weggelassen.info
+  }
 
   add(issue: ValidationIssue): void {
     if (issue.severity === 'info' && issue.code === 'unmapped_field') {
@@ -211,8 +247,7 @@ export class IssueCollector {
       this.kette(issue)
       return
     }
-    if (this.items.length < this.limit) this.items.push(issue)
-    else this.dropped++
+    if (this.platz(issue.severity)) this.items.push(issue)
   }
 
   addAll(issues: readonly ValidationIssue[] | undefined): void {
@@ -236,9 +271,12 @@ export class IssueCollector {
     // traegt keine `category`, sondern die betroffene Beziehung
     // (`is_manifestation_of`, `is_part_of`, `is_variant_of`).
     const art = issue.params?.['category'] ?? issue.params?.['attribute'] ?? ''
-    const key = `${issue.severity}|${issue.code ?? ''}|${issue.sourceField ?? ''}|${art}`
+    const jeWert = JE_WERT.has(String(issue.code))
+    const wert = jeWert ? `|${issue.targetField ?? ''}|${String(issue.params?.['wert'] ?? issue.value ?? '')}` : ''
+    const key = `${issue.severity}|${issue.code ?? ''}|${issue.sourceField ?? ''}|${art}${wert}`
     const found = this.ketten.get(key)
     if (found === undefined) {
+      if (jeWert && !this.platz(issue.severity)) return
       this.ketten.set(key, {
         issue, count: 1, samples: issue.value ? [issue.value] : [], zeilen: issue.row !== undefined ? [issue.row] : []
       })
@@ -272,10 +310,12 @@ export class IssueCollector {
         out.push(issue)
         continue
       }
-      const examples = samples.length > 0 ? ` Beispiele: ${samples.join(', ')}.` : ''
+      // Je Wert gebuendelt nennt der Satz den Wert schon; als Beispiel stuende er doppelt.
+      const beispiele = JE_WERT.has(String(issue.code)) ? '' : samples.join(', ')
+      const examples = beispiele !== '' ? ` Beispiele: ${beispiele}.` : ''
       const spannen = zeilenSpannen(zeilen)
       const params: Record<string, unknown> = {
-        ...(issue.params ?? {}), count, beispiele: samples.join(', '), ...(spannen !== '' ? { zeilen: spannen } : {})
+        ...(issue.params ?? {}), count, beispiele, ...(spannen !== '' ? { zeilen: spannen } : {})
       }
       if (SAMMELSATZ.has(String(issue.code))) {
         // Der Einzelsatz nennt ein Objekt; der Sammelsatz nennt die Zahl.
@@ -333,7 +373,8 @@ export class IssueCollector {
 
   countBySeverity(severity: ValidationIssue['severity']): number {
     if (severity === 'info') return this.count - this.countBySeverity('error') - this.countBySeverity('warning')
-    let n = this.items.filter((i) => i.severity === severity).length
+    // Weggelassenes zaehlt mit: Die Zahl der Fehler soll stimmen, auch wenn nicht jeder einzeln dasteht.
+    let n = this.items.filter((i) => i.severity === severity).length + this.weggelassen[severity]
     for (const g of this.ketten.values()) if (g.issue.severity === severity) n += g.count
     return n
   }
