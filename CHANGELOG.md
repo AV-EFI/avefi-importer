@@ -30,6 +30,26 @@ GitHub weiter.
 
 ---
 
+## 2026-12-23 — Fehler verschwinden nicht mehr hinter Warnungen (#70, Jasper Stratil)
+
+> **Nur die Folgemeldung sichtbar, nicht die Ursache** — Jasper Stratil am 18.12.2026
+> an `MDW_Export_Test_2_1_.csv`: Ein Werk wurde entfernt, weil seine Manifestation
+> entfernt wurde. Warum die Manifestation entfernt wurde, stand nirgends.
+
+Der Prüfbericht nimmt höchstens 500 Einzelmeldungen auf, und Warnungen und Fehler
+teilten sich diese Plätze. Die Warnungen der Zuordnung kommen zuerst, die Fehler des
+Prüfdienstes zuletzt. Ab 500 Warnungen fiel der Fehler weg, die gebündelte
+Folgemeldung blieb. Nachgestellt mit dem Sammler selbst; Jaspers Datei lag dabei
+nicht vor.
+
+- **Fehler haben eigene 500 Plätze**, Warnungen und Hinweise die ihren.
+- **Unzulässige Werte** werden je Spalte und Wert zusammengefasst, mit Zeilenangabe:
+  ein Eintrag für „DVD 2x“ statt einer je Zeile.
+- **Weggelassene Meldungen zählen mit ihrem Gewicht.** Weggelassene Fehler gingen
+  bisher als Hinweise in die Zählung ein.
+
+Nicht Teil dieses Eintrags: die fehlenden Format-Werte aus demselben Issue.
+
 ## 2026-12-16 — Berichtsvertrag 2.0 mit Schema 3.0 (aus eigenem Antrieb)
 
 `av-efi-schema` 0.8.0 bringt Schemafassung 3.0 und den Berichtsvertrag 2.0. Der
